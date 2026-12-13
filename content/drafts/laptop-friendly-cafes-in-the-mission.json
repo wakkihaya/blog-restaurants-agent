@@ -1,0 +1,336 @@
+{
+  "slug": "laptop-friendly-cafes-in-the-mission",
+  "dataSource": "google-places",
+  "status": "draft",
+  "title": "Remote Work Cafes in the Mission District",
+  "description": "The best coffee shops and cafes in San Francisco's Mission District for getting work done on a laptop, with outdoor patios and reliable seating.",
+  "keywords": [],
+  "scenario": "laptop-friendly",
+  "district": "mission-district",
+  "publishedAt": "2026-12-13",
+  "updatedAt": "2026-12-13",
+  "author": "Corner Table Desk",
+  "readingMinutes": 6,
+  "heroImage": "mission-district-laptop-friendly",
+  "heroAlt": "Working remotely in Mission District",
+  "heroCaption": "Mission District, laptop-friendly",
+  "quickAnswer": "For remote work in the Mission District, Atlas Cafe stands out with its airy patio and dedicated laptop-friendly crowd, while Haus Coffee offers dependable work tables and outdoor seating on 24th Street. If you prefer a calmer setting on Valencia Street, UPFORDAYZ Cafe & Bakery provides a quiet afternoon atmosphere and quality specialty drinks.",
+  "intro": [
+    "The Mission District has long balanced neighborhood energy with places where you can tuck into a table with a laptop. Between the 20th Street corridor and the deeper blocks of 24th Street, local cafes welcome remote workers looking for a fresh setting beyond their home desks.",
+    "While some coffee bars specialize strictly in high-turnover espresso stops, several neighborhood spots offer the essentials for getting tasks done: outdoor seating, accessible restrooms, and a welcoming posture toward daytime visitors. Whether you need an open-air patio for answering messages or a quiet corner table to read documents, these Mission cafes fit the bill."
+  ],
+  "methodology": {
+    "summary": "We searched Google Maps inside Mission District, kept places with a 4.3+ rating and 100+ reviews, and scored each on situation-specific attributes and review mentions.",
+    "placesScanned": 10,
+    "reviewsRead": 50,
+    "minRating": 4.3,
+    "minReviews": 100,
+    "signals": [
+      "Found via Google Maps agent tools (situation-specific searches)",
+      "Review and visitor-insight signals: wifi, wi-fi, outlets, plugs, work"
+    ],
+    "walkRadius": "15-minute"
+  },
+  "places": [
+    {
+      "id": "haus-coffee",
+      "googlePlaceId": "ChIJJZKJzEd-j4ARnnFluLjIt0M",
+      "name": "Haus Coffee",
+      "kind": "cafe",
+      "category": "Coffee shop",
+      "rating": 4.5,
+      "reviewCount": 649,
+      "priceLevel": "$",
+      "address": "3086 24th St, San Francisco",
+      "hours": "Monday: 8:00 AM – 5:00 PM; Tuesday: 8:00 AM – 5:00 PM…",
+      "lat": 37.7526833,
+      "lng": -122.4137444,
+      "mapsUri": "https://maps.google.com/?cid=4879589416972415390&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAIYBCAA",
+      "attributes": [
+        "Outdoor seating",
+        "Restroom"
+      ],
+      "fitScore": 74,
+      "signalHits": [
+        "wifi",
+        "work",
+        "remote",
+        "wi-fi",
+        "laptop"
+      ],
+      "discoveredVia": "maps-agent-tools",
+      "retrievedAt": "2026-12-13",
+      "reviews": [
+        {
+          "author": "siri gowtham",
+          "authorUri": "https://www.google.com/maps/contrib/110675567919398911982/reviews",
+          "rating": 4,
+          "relativeTime": "2 weeks ago",
+          "text": "We wanted to grab some mid-afternoon coffee and catch up on a little work, so we decided to stop by around 3 PM. We ordered a latte and a mocha, and both were good! This place has such a chic vibe and seems like a lovely spot to study, read, or get some work done. I really loved the outdoor seating, although it was a little too chilly for us that day. They also have some couches, but since it was close to closing time, we managed to snag the best seats in the house right next to the glass windows, which are perfect for people-watching! My only small suggestion would be to have slightly bigger tables, as the ones they have felt a little cramped. The staff were friendly, and overall, I really enjoyed the vibe here. I’d definitely come back the next time I’m in the neighborhood!"
+        },
+        {
+          "author": "Nostimo",
+          "authorUri": "https://www.google.com/maps/contrib/113759093286067716145/reviews",
+          "rating": 5,
+          "relativeTime": "in the last week",
+          "text": "Great coffee and a delightful place to hang out! It's not the best spot for working remotely, though. A lot of the seating is awkward: the benches sit too far back from the tables, and the chairs are too low for the table height. Still, it's a lovely café overall and well worth a visit. Could also use some music"
+        }
+      ],
+      "image": "haus-coffee-photo",
+      "photoName": "places/ChIJJZKJzEd-j4ARnnFluLjIt0M/photos/Af18TIq5YJcvVHHj8eZWq_iBKq2zHbjr6Efs22AYDCUJCOnBNm9DkQrlc42Yvtbyu_sTwLamfcYKOwLnozT-Wtiu_hyGybGKwnQ5AUBDCmyzqbV7ysBCFjoGTn-ol1_vbQcFzie563OCT4PLDrzGqKEhIhtBiToCjspjFOrLtmNWS1bl3Fk8Xa2JOewA79oCNAUJdYNybdkNOx1WhNH2ONmPrmnXBHUdH6Lyfbgn1PLvEjeibOPeG5gn5T8xjjJvn2ULGG-Y8VeV83o6DvAzXpf588aC8WKwXbRzSHZjwPLsSAKM-d9ChO6G3eyV3DUlbD9qas_3Kx5bpvkHdpXp8g_OrmHdhaf-xti1ONy_jodtZcnbd8HB3lMaIKHzSnaghXwm1mShUnK_tMVTZjb6XwYVTJjm8-PMNXkL5pPjJkHzC5PX",
+      "scenarioPhrase": "working remotely",
+      "imageAlt": "Haus Coffee",
+      "caption": "Bright windows on 24th Street",
+      "whyItFits": [
+        "Located along 24th Street, Haus Coffee features a clean interior with large front windows that bring in plenty of natural daylight. Visitors report that the open tables and relaxed neighborhood vibe make it a pleasant venue for reading, writing, and lighter work sessions.",
+        "There is also an outdoor seating area out back when the weather is warm. While some visitors note the bench seating is better suited for casual typing than intensive ergonomics, the friendly staff and steady drinks make it a dependable stop."
+      ],
+      "tip": "Snag a seat near the front glass windows for the best natural light and easy people-watching between projects.",
+      "bestFor": "Casual writing and reading"
+    },
+    {
+      "id": "atlas-cafe",
+      "googlePlaceId": "ChIJe0KJajd-j4AR_KlqGB-MGyA",
+      "name": "Atlas Cafe",
+      "kind": "cafe",
+      "category": "Cafe",
+      "rating": 4.4,
+      "reviewCount": 901,
+      "priceLevel": "$",
+      "address": "3049 20th St, San Francisco",
+      "hours": "Monday: 7:00 AM – 6:00 PM; Tuesday: 7:00 AM – 6:00 PM…",
+      "lat": 37.7589457,
+      "lng": -122.4114619,
+      "mapsUri": "https://maps.google.com/?cid=2313596898766399996&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAIYBCAA",
+      "attributes": [
+        "Outdoor seating",
+        "Kid-friendly",
+        "Restroom",
+        "Brunch"
+      ],
+      "fitScore": 71,
+      "signalHits": [
+        "wi-fi",
+        "outlets",
+        "work",
+        "laptop"
+      ],
+      "discoveredVia": "maps-agent-tools",
+      "retrievedAt": "2026-12-13",
+      "reviews": [
+        {
+          "author": "Aaron McLachlan",
+          "authorUri": "https://www.google.com/maps/contrib/112650761903870504142/reviews",
+          "rating": 5,
+          "relativeTime": "2 weeks ago",
+          "text": "Great cafe, went twice, Sunday was packed with laptops which is cool they are cool with a big hot-desking energy.  Heard two people rehearsing poetry on one table which was refreshing vs the endless AI technobabble in the majority of SF ‘26.  Was a little hard to find a charging port though with so many there!"
+        },
+        {
+          "author": "Anthony Rilling",
+          "authorUri": "https://www.google.com/maps/contrib/104972567405752877888/reviews",
+          "rating": 5,
+          "relativeTime": "10 months ago",
+          "text": "I absolutely love this cafe!! They open early and close at 6pm, which is later than most cafes in the city. Their coffee is always amazing, the food hits every time, and I love the choice to sit either inside or outside. PLUS there's outlets and free Wi-Fi that's fast and has never given me connectivity issues. I'd say the only downside is the seats fill up pretty quickly after 11am, and people tend to just stay and work on their laptops for a few hours (including myself). 90% of the people here are working on a laptop, so the atmosphere is pretty chill with music always playing in the background. Seats tend to open back up after 3pm-ish."
+        }
+      ],
+      "image": "atlas-cafe-photo",
+      "photoName": "places/ChIJe0KJajd-j4AR_KlqGB-MGyA/photos/Af18TIrY-hjZ3vWnWIloWnsrPSgbzWzBwgIbMJakhlD3q0bcr8xMT28lP7g_66rycr-VH6IG2_ePVz1G25WiWpdrZCfrkx9XQoKJNbgurB5EaoQ6_DGSN9RZJq1zHJPj2T7BDIPyGMX4ZfM4oY1BA_K1Zb4KI8bJne7s7_3-Jio__fXBzln-iqvMhRP152zuoVUnZalsXO9VUIywciKvDIkc-w_17hz5FFPruQ4JBK0pxZivXsmQ8N1ptcPpuJNlcHRcK3iY66iHONCJv_7vi5J6KHthD7-V-1AFcEUrcoI_W1I9RMJaxyc80w6Lo66u3Nk7ddjHPe78SI1QZ_ialBaWGhLU6xHhl7U6iYVA1RDbyHBMAmeLPYsepOzGI9QssMzd_fEb82SKFmTbypeoCsUp5Ns6G6GrxoM",
+      "scenarioPhrase": "working remotely",
+      "imageAlt": "Atlas Cafe",
+      "caption": "Working on the back patio",
+      "whyItFits": [
+        "Atlas Cafe on 20th Street is a long-standing neighborhood favorite where daytime laptop use is widely embraced. The indoor and covered outdoor setup gives you room to settle in, and visitors consistently note that the back patio offers a relaxed, communal atmosphere for getting through an afternoon queue of emails.",
+        "The cafe stays open until 6:00 PM on weekdays, which is later than many nearby coffee bars and makes finishing out the regular workday possible. With light fare and coffee on hand, it functions naturally as a casual neighborhood workspace."
+      ],
+      "tip": "Arrive before 11:00 AM or after 3:00 PM to find open tables more easily, as the midday lunch stretch fills up quickly.",
+      "bestFor": "Long afternoon laptop sessions"
+    },
+    {
+      "id": "upfordayz-cafe-bakery",
+      "googlePlaceId": "ChIJpVECRh9_j4ARfe-h1uPKEE0",
+      "name": "UPFORDAYZ Cafe & Bakery",
+      "kind": "cafe",
+      "category": "Cafe",
+      "rating": 4.3,
+      "reviewCount": 325,
+      "priceLevel": "$",
+      "address": "1198 Valencia St, San Francisco",
+      "hours": "Monday: Closed; Tuesday: 7:00 AM – 4:30 PM…",
+      "lat": 37.753848,
+      "lng": -122.42101410000001,
+      "mapsUri": "https://maps.google.com/?cid=5553161420455145341&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAIYBCAA",
+      "attributes": [
+        "Outdoor seating",
+        "Kid-friendly",
+        "Restroom",
+        "Brunch"
+      ],
+      "fitScore": 68,
+      "signalHits": [
+        "outlets",
+        "wifi",
+        "work",
+        "laptop",
+        "remote"
+      ],
+      "discoveredVia": "maps-agent-tools",
+      "retrievedAt": "2026-12-13",
+      "reviews": [
+        {
+          "author": "Vivi",
+          "authorUri": "https://www.google.com/maps/contrib/110003481647242386681/reviews",
+          "rating": 5,
+          "relativeTime": "3 months ago",
+          "text": "I came in close to closing and ordered the black sesame matcha oatmilk latte and acai bowl.\n\nBlack sesame matcha was well balanced, I could distinguish both flavors and the combination was a surpisingly complementary. The acai was delicious and a sizable portion. Overall I enjoyed both and the hostess was fast and attentive.\n\nSupport your local caffeine dealers ☕️"
+        },
+        {
+          "author": "Liz",
+          "authorUri": "https://www.google.com/maps/contrib/104699571372716740545/reviews",
+          "rating": 1,
+          "relativeTime": "a week ago",
+          "text": "I got an egg and bacon bagel. The egg was rubbery and tasted like it was cooked in a microwave, and the bagel was stale and weirdly sweet at the same time? I would not come back here again even if the food was free.\nEdited to add a picture of my leftover bagel since the owner chose to respond by lying about an interaction that never happened (added that too in case they delete) 😂"
+        }
+      ],
+      "image": "upfordayz-cafe-bakery-photo",
+      "photoName": "places/ChIJpVECRh9_j4ARfe-h1uPKEE0/photos/Af18TIoBe3zcMg1I5mL46IAdH9rx6di0rJRYkiGmy7bdGJ-n3x0zDCdYogDmdPCrOVYqRLwujRywZoXbfVIOqTRbRFo9DULSr3JEhaevdvI9iINb0jz4ZX1Ybf440rHuAoVxip4Grslz94rBnZCgg-K4YAp0ssibfJQj_w3tkH_csb9jphbyAutgJhsfmg5dRzwEY--8y6UHl8ezsYdoCfAtfcnEUvG8pRlRERDOqFn2QZhKLaXt2SbcwUB-GhA-ASpezfG9YPOfAlW3FWjQhdURX4vEOC1OS2zuQviarH2Grkw05SonWq45AhRrCBmWuCJzLsi3BmMucjybTqi7MUiYXuRAPp4rifffdbDvJRcr3hW6MXI5XefnTMezOcuS-w5FJeftff_2ebHltDCouj7EurK2sR0P",
+      "scenarioPhrase": "working remotely",
+      "imageAlt": "UPFORDAYZ Cafe & Bakery",
+      "caption": "Quiet tables on Valencia",
+      "whyItFits": [
+        "Situated on Valencia Street, UPFORDAYZ Cafe & Bakery offers a more subdued setting for remote workers who want to avoid high-volume cafe chatter. Visitors report a calm environment through the middle of the day that lends itself well to focused individual projects.",
+        "The counter serves a variety of specialty beverages, such as their popular black sesame matcha latte, alongside casual food options. It stays open until 4:30 PM from Tuesday through Sunday, making it a handy work station for morning and mid-afternoon stretches."
+      ],
+      "tip": "Plan your visits between Tuesday and Sunday, as the cafe is closed on Mondays.",
+      "bestFor": "Focused solo work blocks"
+    },
+    {
+      "id": "sightglass-coffee",
+      "googlePlaceId": "ChIJH3-XPzd-j4ARxc5pUq9X8CU",
+      "name": "Sightglass Coffee",
+      "kind": "cafe",
+      "category": "Coffee shop",
+      "rating": 4.5,
+      "reviewCount": 761,
+      "priceLevel": "$$",
+      "address": "3014 20th St, San Francisco",
+      "hours": "Monday: 6:30 AM – 5:00 PM; Tuesday: 6:30 AM – 5:00 PM…",
+      "lat": 37.7592345,
+      "lng": -122.41131709999998,
+      "mapsUri": "https://maps.google.com/?cid=2733781384327450309&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAIYBCAA",
+      "attributes": [
+        "Outdoor seating",
+        "Restroom"
+      ],
+      "fitScore": 61,
+      "signalHits": [
+        "work"
+      ],
+      "discoveredVia": "maps-agent-tools",
+      "retrievedAt": "2026-12-13",
+      "reviews": [
+        {
+          "author": "Brenda Ramos",
+          "authorUri": "https://www.google.com/maps/contrib/103638075477912228148/reviews",
+          "rating": 5,
+          "relativeTime": "3 months ago",
+          "text": "Sightglass keeps delivering the best coffee out there\n\nI had their flat white and it was superb. Warm enough, smooth coffee taste, not super foamy. The interior is spectacular, with beautiful wood covering the shop ceiling.\nEnough  space inside and outside for summer days.\nI'm glad I was able to try it 👌"
+        },
+        {
+          "author": "Nil",
+          "authorUri": "https://www.google.com/maps/contrib/106985253836694539615/reviews",
+          "rating": 5,
+          "relativeTime": "5 months ago",
+          "text": "Cute, cozy cafe with a nice woodsy vibe and outdoor seating. The coffee and matcha were both good. There isn’t much seating inside. Nice spot for a coffee break."
+        }
+      ],
+      "image": "sightglass-coffee-photo",
+      "photoName": "places/ChIJH3-XPzd-j4ARxc5pUq9X8CU/photos/Af18TIoH-mesuM0KQlfOL-gjwE4ASv1UffGMrHJJuBnL54iLo56UwMwgZDh3W33-2Od-XgYadAoid5jLg5rqnncjy_Tf8xlVe9dh3akmN0YKjkZdVPtqyWpAGQ8SD8I3ODnkNuNRl9VcjloiSuPZUz3B3b8rms3va4GYL4FJgq_t5cNgrLU_wG5mcAQSrnbFqNPmUIFsLMRHo79Qho0KIwfWKcepfF4VyxC0_Ua8x4Gkp6e1YJUB5E1TFUI31D7fXsoFVuu-2SOAtPCqUxwipMttlTDE01bs_PtLIYg2WkF9Et8tmG6neeuhm3VpiENfVKaWn4362ZeqXwVggibq3Tb1GQZQuVg7dko0TzjQp5vhU89YB3tywv8KcVTta9tZ8E3iru6wBTL4shKayMSyN_Tuoy8bjyDVpF16HPR_teGbaocaSw",
+      "scenarioPhrase": "working remotely",
+      "imageAlt": "Sightglass Coffee",
+      "caption": "Roastery seating on 20th",
+      "whyItFits": [
+        "Located right across from Atlas on 20th Street, Sightglass Coffee is an open, modern roastery space that suits brief working intervals and early check-ins. Opening at 6:30 AM on weekdays, it is an ideal location to clear your inbox early in the morning before other spots unlock their doors.",
+        "Indoor seating can be limited during busier periods, so it is better adapted for shorter, focused tasks than an all-day setup. Even so, the outdoor seating and carefully prepared espresso drinks provide an energizing backdrop for an hour or two of review."
+      ],
+      "tip": "Arrive shortly after the 6:30 AM opening to enjoy a quiet roastery and easy pick of the seating.",
+      "bestFor": "Early morning sprint sessions"
+    },
+    {
+      "id": "hedge-coffee",
+      "googlePlaceId": "ChIJN6Ruz-2AhYARgtds57VLcVw",
+      "name": "Hedge Coffee",
+      "kind": "cafe",
+      "category": "Coffee shop",
+      "rating": 4.5,
+      "reviewCount": 393,
+      "priceLevel": "$",
+      "address": "434 Shotwell St, San Francisco",
+      "hours": "Monday: 7:00 AM – 4:00 PM; Tuesday: 7:00 AM – 4:00 PM…",
+      "lat": 37.76129770000001,
+      "lng": -122.4163533,
+      "mapsUri": "https://maps.google.com/?cid=6661188568501507970&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAIYBCAA",
+      "attributes": [
+        "Outdoor seating",
+        "Restroom"
+      ],
+      "fitScore": 60,
+      "signalHits": [
+        "outlets"
+      ],
+      "discoveredVia": "maps-agent-tools",
+      "retrievedAt": "2026-12-13",
+      "reviews": [
+        {
+          "author": "John de Souza",
+          "authorUri": "https://www.google.com/maps/contrib/101652528110666402355/reviews",
+          "rating": 5,
+          "relativeTime": "a month ago",
+          "text": "Hedge is going to surprise you. On weekends, the atmosphere is lively and fun, and even if the line gets long, you almost don’t mind waiting—the live DJ and great music make it part of the experience.\n\nThere’s plenty of seating, and the outdoor area is cozy and comfortable, making it easy to settle in and enjoy the atmosphere. Most importantly, the coffee is excellent.\n\nPut it all together and Hedge is much more than just a coffee stop. It’s a happening little spot where you can get caffeinated while getting into the groove. A great way to start your weekend."
+        },
+        {
+          "author": "Plamena Angelova",
+          "authorUri": "https://www.google.com/maps/contrib/115636505783064848345/reviews",
+          "rating": 5,
+          "relativeTime": "3 months ago",
+          "text": "Impressive place! Hedge Coffee is definitely something different. Every detail feels unique and thoughtfully designed. The atmosphere is modern, yet still very cozy and welcoming.\n\nI visited on a Saturday, and they had a DJ, which was a great addition to the atmosphere and complemented the drinks perfectly.\n\nI also really like their no-tipping policy. The baristas are fairly compensated, and everything is already included in the price. I personally prefer this approach because you know exactly what you’re paying from the beginning.\n\nI tried the espresso tonic, which was something completely new for me, and I really enjoyed the experience.\n\nDefinitely a unique coffee spot and worth visiting!"
+        }
+      ],
+      "image": "hedge-coffee-photo",
+      "photoName": "places/ChIJN6Ruz-2AhYARgtds57VLcVw/photos/Af18TIrbRY5xuoLoV48CyC2heGJ-zXsTxA8Vu1Xq99JCEbrC9XYOmMCUj020Jzo2pASWYYeMzCNY0bCEeTVDJWyu7MJZlHf3udPfrtZjOQBULw0FlQyncdjXUyOVFSfABw7xwEseQ6XDXe4eYC4tbSA2Lq1QJYAXsDGPAIY6HTDPoEsovd2BZFkySMTSly5D_yB5rAfZqPm0d4vHphrC59Y259aAquueiO3VpzcXQXniwpyfPqn1_OhlHqegmbMi4sJJt7W3CeuKI9pYsEhpd0ZG7I4pjAWERwEoBzkKB5G96kv-_EVUDhUqfXPoKyOv4vnf0Swm9lfA3T7Q0hnivDP4aBx-x3kcq7vafO1qfCFQ_4c_OhQAYAHTXslNXFSTH7w2BX-rI1LWBeiG4ACXG8xYjiIxQpI",
+      "scenarioPhrase": "working remotely",
+      "imageAlt": "Hedge Coffee",
+      "caption": "Sunny outdoor patio space",
+      "whyItFits": [
+        "Found on Shotwell Street, Hedge Coffee provides a distinct specialty coffee environment with a modern design and dedicated outdoor seating. Visitors appreciate the comfortable patio area, which offers fresh air and natural light while you draft notes or browse documents.",
+        "Open from 7:00 AM to 4:00 PM on weekdays, the shop uses a no-tipping model where service is built directly into menu pricing. While weekends can bring energetic DJ sessions, weekday mornings are much more relaxed and suitable for laptop work over an espresso tonic."
+      ],
+      "tip": "Stick to weekday mornings if you want a calm environment without weekend music crowds.",
+      "bestFor": "Creative morning desk time"
+    }
+  ],
+  "faq": [
+    {
+      "q": "Which cafes in the Mission District have outdoor seating for working?",
+      "a": "Atlas Cafe, Haus Coffee, Hedge Coffee, Sightglass Coffee, and UPFORDAYZ Cafe & Bakery all provide outdoor seating options, giving you fresh air while you check messages."
+    },
+    {
+      "q": "Where can I work late on a laptop in the Mission District?",
+      "a": "Atlas Cafe stays open until 6:00 PM on weekdays, making it one of the later-operating casual cafes in the neighborhood for remote work."
+    },
+    {
+      "q": "Are coffee shops in the Mission open on Mondays for remote work?",
+      "a": "Yes, Atlas Cafe, Haus Coffee, Sightglass Coffee, and Hedge Coffee are all open on Mondays. UPFORDAYZ Cafe & Bakery is closed on Mondays."
+    },
+    {
+      "q": "What is a good cafe near 20th Street for quick remote work?",
+      "a": "Both Atlas Cafe and Sightglass Coffee are located on 20th Street. Sightglass opens as early as 6:30 AM for quick morning tasks, while Atlas provides more seating for extended work."
+    }
+  ],
+  "closing": {
+    "heading": "Finding Your Flow in the Mission",
+    "body": [
+      "Working remotely in the Mission District gives you an easy way to step away from your home desk and settle into a lively community atmosphere. Whether you need the open-air communal patio at Atlas Cafe or a focused morning coffee at Sightglass, the neighborhood offers practical setups for different work styles.",
+      "To keep these neighborhood cafes welcoming for everyone, practice good table etiquette. Purchase food and drinks regularly during your stay, share table space when spots fill up during lunch, and step outside when you need to answer a voice call."
+    ]
+  }
+}
