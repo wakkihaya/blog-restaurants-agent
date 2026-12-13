@@ -15,8 +15,8 @@ export function homePage({ site, articles, taxonomy, queue }) {
       <h1 class="hero__title">Where to eat <em>right now</em>, for <em>this exact</em> situation.</h1>
       <p class="hero__lede">${esc(site.description)}</p>
       <div class="hero__actions">
-        <a class="btn btn--primary" href="#situations">Pick a situation ${icon('arrow')}</a>
-        <a class="btn btn--ghost" href="/about/">How we rank places</a>
+        <a class="btn btn--primary" href="/guides/">Find a guide ${icon('search')}</a>
+        <a class="btn btn--ghost" href="#situations">Browse by situation</a>
       </div>
     </div>
     <div class="collage" aria-hidden="true">

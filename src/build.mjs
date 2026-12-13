@@ -5,7 +5,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { layout } from './templates/layout.mjs';
 import { homePage } from './templates/home.mjs';
 import { articlePage } from './templates/article.mjs';
-import { hubPage, districtsIndex, aboutPage } from './templates/hub.mjs';
+import { hubPage, districtsIndex, aboutPage, cityPage } from './templates/hub.mjs';
+import { guidesIndexPage } from './templates/search.mjs';
+import { citiesFrom, searchIndex } from './lib/places.mjs';
 import { articleLd, collectionLd, websiteLd } from './lib/schema.mjs';
 import { validateArticle } from './lib/validate.mjs';
 import { esc, img } from './lib/util.mjs';
@@ -49,7 +51,7 @@ const robots = (site) => `User-agent: *\nAllow: /\n\n# Answer engines are welcom
 // llms.txt: a plain-text map for LLM crawlers (https://llmstxt.org).
 function llmsTxt(site, articles, taxonomy) {
   const lines = articles.map((a) => `- [${a.title}](${new URL(`/guides/${a.slug}/`, site.url).href}): ${a.quickAnswer}`);
-  return `# ${site.name}\n\n> ${site.description}\n\nEach guide covers one district and one situation, ranks 5 places using Google Maps ratings, review volume and situation-specific signals, and starts with a one-paragraph answer.\n\n## Guides\n${lines.join('\n')}\n\n## Situations\n${taxonomy.scenarios.map((s) => `- [${s.label}](${new URL(`/scenario/${s.slug}/`, site.url).href})`).join('\n')}\n\n## Optional\n- [Methodology](${new URL('/about/', site.url).href})\n- [Full text of all guides](${new URL('/llms-full.txt', site.url).href})\n`;
+  return `# ${site.name}\n\n> ${site.description}\n\nEach guide covers one district and one situation, ranks 5 places using Google Maps ratings, review volume and situation-specific signals, and starts with a one-paragraph answer.\n\n## Guides\n${lines.join('\n')}\n\n## Situations\n${taxonomy.scenarios.map((s) => `- [${s.label}](${new URL(`/scenario/${s.slug}/`, site.url).href})`).join('\n')}\n\n## Optional\n- [Search all guides](${new URL('/guides/', site.url).href})\n- [Machine-readable index of guides and places](${new URL('/search-index.json', site.url).href})\n- [Methodology](${new URL('/about/', site.url).href})\n- [Full text of all guides](${new URL('/llms-full.txt', site.url).href})\n`;
 }
 
 function llmsFull(site, articles, taxonomy) {
@@ -118,6 +120,18 @@ export async function build({ outDir = pjoin(ROOT, 'dist') } = {}) {
       hubPage({ title, eyebrow: `${d.city}, ${d.country}`, iconName: 'pin', intro: d.blurb, articles: list, taxonomy, path }), list[0]?.updatedAt ?? latest);
   }
 
+  await emit('/guides/', { title: 'Find a guide: search by city, neighbourhood or place', description: 'Search every Corner Table guide by city, district, situation or place name.' },
+    guidesIndexPage({ articles, taxonomy }), latest);
+
+  for (const c of citiesFrom(taxonomy)) {
+    const path = `/city/${c.slug}/`;
+    const list = articles.filter((a) => c.districts.some((d) => d.slug === a.district));
+    const title = `${c.name} food guides by neighbourhood and situation`;
+    const description = `Where to eat and drink in ${c.name}, neighbourhood by neighbourhood: ${c.districts.map((d) => d.name).join(', ')}.`;
+    await emit(path, { title, description, jsonLd: collectionLd(site, { name: title, description, path, articles: list }) },
+      cityPage({ city: c, taxonomy, articles }), list[0]?.updatedAt ?? latest);
+  }
+
   await emit('/districts/', { title: 'Districts we cover', description: 'Neighbourhood-level restaurant and cafe guides.' }, districtsIndex({ taxonomy, articles }), latest);
   await emit('/about/', { title: 'How we pick places', description: 'How Corner Table builds each guide from Google Maps data.' }, aboutPage({ site }), latest);
 
@@ -126,6 +140,7 @@ export async function build({ outDir = pjoin(ROOT, 'dist') } = {}) {
   await writeFile(pjoin(outDir, 'llms.txt'), llmsTxt(site, articles, taxonomy));
   await writeFile(pjoin(outDir, 'llms-full.txt'), llmsFull(site, articles, taxonomy));
   await writeFile(pjoin(outDir, 'rss.xml'), rss(site, articles));
+  await writeFile(pjoin(outDir, 'search-index.json'), JSON.stringify(searchIndex(site, articles, taxonomy)));
   return { pages: pages.length, articles: articles.length };
 }
 

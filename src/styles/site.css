@@ -381,6 +381,38 @@ p { margin: 0 0 1.1em; max-width: 72ch; text-wrap: pretty; }
 .step { background: var(--torn); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.5rem; box-shadow: var(--shadow); }
 .step .mono { color: var(--red); }
 
+
+/* ---------- Finder (guides index) ---------- */
+.finder { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 1rem 1.25rem; background: var(--torn); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.75rem 1.5rem 1.4rem; box-shadow: var(--shadow); margin-top: 0.5rem; }
+.finder__field { display: grid; gap: 0.4rem; font-size: 0.78rem; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--kraft-deep); border: 0; padding: 0; margin: 0; min-width: 0; }
+.finder__field legend { padding: 0; margin-bottom: 0.4rem; }
+.finder__field--chips { grid-column: 1 / -1; }
+.finder select, .finder input[type="search"] { font: 500 0.95rem var(--serif); color: var(--charcoal); text-transform: none; letter-spacing: 0; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 0.7rem 0.85rem; width: 100%; min-width: 0; }
+.finder select:focus-visible, .finder input:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.finder__input { position: relative; display: block; }
+.finder__input .icon { position: absolute; left: 0.85rem; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.finder__input input { padding-left: 2.4rem !important; }
+.chip--toggle { cursor: pointer; text-transform: none; letter-spacing: 0; font-family: var(--serif); transition: background-color 200ms var(--ease), color 200ms var(--ease); }
+.chip--toggle input { position: absolute; opacity: 0; pointer-events: none; }
+.chip--toggle:has(input:checked) { background: var(--charcoal); color: var(--tape); border-color: transparent; }
+.chip--toggle:has(input:focus-visible) { outline: 2px solid var(--red); outline-offset: 2px; }
+.finder__status { color: var(--muted); margin: 1.25rem 0 1.5rem; }
+.finder-grid .guide-hit { grid-column: span 6; }
+.finder-grid .guide-hit .card { height: 100%; }
+.guide-hit[hidden], .place-hit[hidden] { display: none; }
+.place-hits { margin-bottom: 2.5rem; }
+.place-hits__list { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0.75rem; }
+.place-hit a { display: grid; gap: 0.2rem; text-decoration: none; background: var(--torn); border: 1px solid var(--line); border-left: 4px solid var(--red); border-radius: var(--radius-sm); padding: 0.85rem 1rem; transition: box-shadow 200ms var(--ease), transform 200ms var(--ease); }
+.place-hit a:hover { box-shadow: var(--shadow-lift); transform: translateY(-2px); }
+.place-hit__name { font-weight: 700; color: var(--charcoal); }
+.place-hit__meta { color: var(--muted); }
+.place-hit__guide { font-size: 0.82rem; color: var(--ink); }
+.city-group h2 a { text-decoration: none; }
+@media (max-width: 767px) {
+  .finder { grid-template-columns: 1fr; }
+  .finder-grid .guide-hit { grid-column: 1 / -1; }
+}
+
 /* ---------- Motion ---------- */
 @media (prefers-reduced-motion: no-preference) {
   .reveal { opacity: 0; transform: translateY(16px); transition: opacity 420ms var(--ease), transform 420ms var(--ease); transition-delay: calc(var(--i, 0) * 80ms); }

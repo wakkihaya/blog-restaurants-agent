@@ -1,5 +1,6 @@
 import { esc, icon, join, img } from '../lib/util.mjs';
 import { articleCard, breadcrumbs, ctxFor } from './components.mjs';
+import { citiesFrom } from '../lib/places.mjs';
 
 const emptyState = (what) => `<div class="empty">${icon('calendar')}<h2>Nothing published here yet</h2>
   <p style="margin-inline:auto">${esc(what)} is in the pipeline queue. The scheduled job will publish it once enough places pass the rating and review thresholds.</p>
@@ -17,14 +18,30 @@ export function hubPage({ title, eyebrow, iconName, intro, articles, taxonomy, p
 <div class="wrap hub-grid">${cards}</div>`;
 }
 
+const districtTile = (d, n) => `<a class="district" href="/district/${d.slug}/"><img src="${img(`district-${d.slug}`, 800, 600)}" alt="Street scene in ${esc(d.name)}" loading="lazy" width="800" height="600"><div class="district__body"><span class="mono" style="color:var(--tape)">${esc(d.city)} · ${n} guide${n === 1 ? '' : 's'}</span><h3>${esc(d.name)}</h3><p>${esc(d.blurb)}</p></div></a>`;
+
+const countFor = (articles, d) => articles.filter((a) => a.district === d.slug).length;
+
 export function districtsIndex({ taxonomy, articles }) {
+  const groups = join(citiesFrom(taxonomy), (c) => `<section class="city-group" aria-labelledby="city-${c.slug}">
+    <div class="section-head"><div><span class="eyebrow">${esc(c.country)}</span><h2 id="city-${c.slug}"><a href="/city/${c.slug}/">${esc(c.name)}</a></h2></div>
+    <a class="btn btn--ghost" href="/guides/?city=${c.slug}">Search ${esc(c.name)} ${icon('arrow')}</a></div>
+    <div class="district-list">${join(c.districts, (d) => districtTile(d, countFor(articles, d)))}</div></section>`);
   return `${breadcrumbs([{ name: 'Home', path: '/' }, { name: 'Districts', path: '/districts/' }])}
 <header class="hub-hero wrap"><span class="eyebrow">Neighbourhood index</span><h1>Districts we cover</h1>
 <p style="font-size:1.08rem">We write about neighbourhoods, not cities. A district is small enough to walk between every place in a guide.</p></header>
-<div class="wrap district-list" style="padding-bottom:var(--section-gap)">${join(taxonomy.districts, (d) => {
-    const n = articles.filter((a) => a.district === d.slug).length;
-    return `<a class="district" href="/district/${d.slug}/"><img src="${img(`district-${d.slug}`, 800, 600)}" alt="Street scene in ${esc(d.name)}" loading="lazy" width="800" height="600"><div class="district__body"><span class="mono" style="color:var(--tape)">${esc(d.city)} · ${n} guide${n === 1 ? '' : 's'}</span><h3>${esc(d.name)}</h3><p>${esc(d.blurb)}</p></div></a>`;
-  })}</div>`;
+<div class="wrap" style="padding-bottom:var(--section-gap);display:grid;gap:var(--space-lg)">${groups}</div>`;
+}
+
+export function cityPage({ city, taxonomy, articles }) {
+  const list = articles.filter((a) => city.districts.some((d) => d.slug === a.district));
+  return `${breadcrumbs([{ name: 'Home', path: '/' }, { name: 'Districts', path: '/districts/' }, { name: city.name, path: `/city/${city.slug}/` }])}
+<header class="hub-hero wrap">${icon('pin')}<span class="eyebrow" style="display:block;margin-top:.75rem">${esc(city.country)}</span>
+<h1>${esc(city.name)}, by neighbourhood</h1>
+<p style="font-size:1.08rem">${list.length} situational guide${list.length === 1 ? '' : 's'} across ${city.districts.length} district${city.districts.length === 1 ? '' : 's'} of ${esc(city.name)}.</p>
+<div class="chips" style="margin-top:1rem"><a class="btn btn--primary" href="/guides/?city=${city.slug}">Search ${esc(city.name)} ${icon('search')}</a></div></header>
+<div class="wrap district-list" style="margin-bottom:var(--space-lg)">${join(city.districts, (d) => districtTile(d, countFor(articles, d)))}</div>
+<div class="wrap hub-grid">${list.length ? join(list, (a, i) => articleCard(a, ctxFor(a, taxonomy), '', i)) : emptyState(city.name)}</div>`;
 }
 
 export function aboutPage({ site }) {

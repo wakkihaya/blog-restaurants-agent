@@ -4,9 +4,9 @@ import { ldScript } from '../lib/schema.mjs';
 const FONTS = 'https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=JetBrains+Mono:wght@400;500&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap';
 
 const NAV = [
+  { href: '/guides/', label: 'Find a guide' },
   { href: '/scenario/rainy-day/', label: 'Rainy day' },
   { href: '/scenario/with-dogs/', label: 'With dogs' },
-  { href: '/scenario/solo-dining/', label: 'Solo' },
   { href: '/districts/', label: 'Districts' },
   { href: '/about/', label: 'How we pick' },
 ];
