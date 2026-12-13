@@ -1,0 +1,55 @@
+{
+  "_comment": "Topic queue for the scheduled job. Each run takes the first entry with no published article. Signals map a situation to Google Places attributes and review keywords.",
+  "scenarioSignals": {
+    "rainy-day": {
+      "includedTypes": ["cafe", "coffee_shop", "bakery", "tea_house"],
+      "queries": ["cozy cafe", "cafe with lots of seating", "tea room", "bakery with seating"],
+      "attributes": { "servesCoffee": 1, "outdoorSeating": 0 },
+      "keywords": ["cozy", "cosy", "rain", "rainy", "stayed for hours", "warm", "spacious", "lots of seating", "no rush"],
+      "negativeKeywords": ["asked to leave", "no seating", "takeout only", "cramped"]
+    },
+    "with-dogs": {
+      "includedTypes": ["restaurant", "cafe", "brunch_restaurant", "bakery"],
+      "queries": ["dog friendly brunch", "dog friendly patio", "cafe that allows dogs"],
+      "attributes": { "allowsDogs": 3, "outdoorSeating": 1 },
+      "keywords": ["dog", "pup", "puppy", "water bowl", "treats", "dog-friendly", "covered patio", "heated patio"],
+      "negativeKeywords": ["no dogs", "dogs not allowed", "asked us to leave with"]
+    },
+    "solo-dining": {
+      "includedTypes": ["restaurant", "ramen_restaurant", "japanese_restaurant", "bar", "cafe"],
+      "queries": ["counter seating restaurant", "solo dining", "一人 ごはん", "izakaya counter"],
+      "attributes": {},
+      "keywords": ["solo", "alone", "by myself", "counter", "一人", "ひとり", "ticket machine"],
+      "negativeKeywords": ["minimum two", "groups only"]
+    },
+    "late-night": {
+      "includedTypes": ["restaurant", "bar"],
+      "queries": ["late night food", "open late restaurant", "kitchen open after midnight"],
+      "attributes": {},
+      "openAfterHour": 22,
+      "keywords": ["late", "after midnight", "open late", "last order"],
+      "negativeKeywords": ["kitchen closed early"]
+    },
+    "laptop-friendly": {
+      "includedTypes": ["cafe", "coffee_shop"],
+      "queries": ["cafe with wifi", "laptop friendly cafe", "cafe to work from"],
+      "attributes": { "servesCoffee": 1 },
+      "keywords": ["wifi", "wi-fi", "outlets", "plugs", "work", "laptop", "remote"],
+      "negativeKeywords": ["no laptops", "no wifi"]
+    }
+  },
+  "queue": [
+    { "district": "mile-end", "scenario": "rainy-day", "workingTitle": "Rainy day cafés in Mile End" },
+    { "district": "kitsilano", "scenario": "with-dogs", "workingTitle": "Dog-friendly brunch in Kitsilano" },
+    { "district": "shimokitazawa", "scenario": "solo-dining", "workingTitle": "Eating alone in Shimokitazawa" },
+    { "district": "mile-end", "scenario": "laptop-friendly", "workingTitle": "Laptop-friendly cafés in Mile End with real outlets" },
+    { "district": "shimokitazawa", "scenario": "late-night", "workingTitle": "Shimokitazawa after the last train: food past midnight" },
+    { "district": "kitsilano", "scenario": "rainy-day", "workingTitle": "Kitsilano on a wet Sunday: indoor brunch without the queue" },
+    { "district": "mile-end", "scenario": "solo-dining", "workingTitle": "Bar seats for one in Mile End" }
+  ],
+  "districtBounds": {
+    "mile-end": { "low": { "latitude": 45.5175, "longitude": -73.6075 }, "high": { "latitude": 45.5300, "longitude": -73.5920 } },
+    "kitsilano": { "low": { "latitude": 49.2590, "longitude": -123.1780 }, "high": { "latitude": 49.2760, "longitude": -123.1450 } },
+    "shimokitazawa": { "low": { "latitude": 35.6570, "longitude": 139.6620 }, "high": { "latitude": 35.6670, "longitude": 139.6730 } }
+  }
+}

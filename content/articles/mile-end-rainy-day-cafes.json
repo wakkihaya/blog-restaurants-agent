@@ -1,0 +1,206 @@
+{
+  "slug": "mile-end-rainy-day-cafes",
+  "dataSource": "sample",
+  "title": "Rainy Day Cafés in Mile End, Montréal: 5 Places to Wait Out the Weather",
+  "seoTitle": "Rainy Day Cafés in Mile End, Montréal (2026): 5 Cozy Indoor Spots",
+  "description": "Five Mile End cafés with real indoor seating, long-stay tolerance and a 4.5+ Google rating — picked for the afternoons when Saint-Viateur turns into a river.",
+  "keywords": ["rainy day cafe Mile End", "cozy cafe Montreal rain", "Mile End coffee shop indoor seating", "where to go when it rains Montreal"],
+  "scenario": "rainy-day",
+  "district": "mile-end",
+  "publishedAt": "2026-11-18",
+  "updatedAt": "2026-12-09",
+  "author": "Corner Table Desk",
+  "readingMinutes": 7,
+  "heroImage": "mile-end-rain-window",
+  "heroAlt": "Rain on a café window with a cup of coffee on the sill",
+  "heroCaption": "Saint-Viateur, 3:40pm, still pouring",
+  "quickAnswer": "For a rainy afternoon in Mile End, go to Café Parapluie on Saint-Viateur for the most seats and the longest welcome, Librairie Feuillet if you want to read while it pours, and Salon Fernand for tea and total quiet. All five picks below have 4.5+ Google ratings, at least 30 indoor seats or a no-rush policy, and sit within a ten-minute walk of each other.",
+  "intro": [
+    "Mile End is a great neighbourhood to wander and a bad one to be caught in. The streets are lined with tiny counters built for takeaway, and when the rain sets in, every one of them fills in about four minutes.",
+    "This guide is for that moment. We weren't looking for the best coffee in the district — that's a different list. We were looking for places where you can actually sit down, dry off, and stay for two hours without anyone hovering with the card machine."
+  ],
+  "methodology": {
+    "summary": "We searched Google Maps for cafés, bakeries and tea rooms inside Mile End's boundaries, then kept only places with a 4.5+ rating and 150+ reviews. Each was scored on indoor seating capacity, opening hours that run past 5pm, and how often reviews describe staying a long time or sheltering from bad weather.",
+    "placesScanned": 64,
+    "reviewsRead": 2310,
+    "minRating": 4.5,
+    "minReviews": 150,
+    "walkRadius": "10-minute",
+    "signals": [
+      "Indoor seating listed on Google Maps, and at least 30 seats or a stated no-time-limit policy",
+      "Open until 5pm or later on weekdays",
+      "Reviews mentioning \"cozy\", \"stayed for hours\", \"rainy\" or \"warm\" — weighted by recency",
+      "No reviews in the last six months complaining about being asked to leave"
+    ]
+  },
+  "places": [
+    {
+      "id": "cafe-parapluie",
+      "name": "Café Parapluie",
+      "kind": "cafe",
+      "category": "Café & roastery",
+      "rating": 4.7,
+      "reviewCount": 1284,
+      "priceLevel": "$$",
+      "priceNote": "latte ~$5.75",
+      "address": "5420 rue Saint-Viateur O",
+      "hours": "Daily 7:30–19:00",
+      "lat": 45.5236,
+      "lng": -73.6012,
+      "attributes": ["Indoor seating", "Wi-Fi", "Restroom", "Wheelchair accessible"],
+      "fitScore": 94,
+      "scenarioPhrase": "on a rainy day",
+      "whyItFits": [
+        "It has the most seats in the neighbourhood — two long communal tables up front and a back room that most people walking past never notice. On wet afternoons the staff open the back room early.",
+        "The coat hooks by the door and a rack for dripping umbrellas tell you this place has thought about weather. Reviews from the last three months mention the room staying calm even when it's full."
+      ],
+      "tip": "The back room has the outlets. Go straight through past the roaster.",
+      "bestFor": "most seats, longest stays",
+      "image": "parapluie-interior",
+      "imageAlt": "Long wooden communal table in a warm-lit café",
+      "caption": "back room, the good table",
+      "retrievedAt": "2026-12-09",
+      "reviews": [
+        { "author": "Marie-Ève L.", "rating": 5, "relativeTime": "3 weeks ago", "text": "Ducked in during a downpour and ended up staying three hours. Nobody blinked. The back room is the best kept secret on Saint-Viateur." },
+        { "author": "Daniel K.", "rating": 4, "relativeTime": "2 months ago", "text": "Busy on weekends but they always seem to find space. Good filter coffee, the cardamom bun is worth the wait." }
+      ]
+    },
+    {
+      "id": "librairie-feuillet",
+      "name": "Librairie Feuillet",
+      "kind": "cafe",
+      "category": "Bookshop café",
+      "rating": 4.8,
+      "reviewCount": 612,
+      "priceLevel": "$",
+      "priceNote": "coffee from $3.50",
+      "address": "180 avenue Fairmount O",
+      "hours": "Mon–Sat 9:00–20:00, Sun 10:00–18:00",
+      "lat": 45.5221,
+      "lng": -73.5978,
+      "attributes": ["Indoor seating", "Quiet", "Good for solo"],
+      "fitScore": 91,
+      "scenarioPhrase": "on a rainy day",
+      "whyItFits": [
+        "A second-hand bookshop with a twelve-seat café in the window. You are encouraged to take a book off the shelf and read it at the counter — the owner says rainy days are when they sell the most.",
+        "It's small, so it won't absorb a crowd. Arrive before 2pm if the forecast is bad."
+      ],
+      "tip": "The window bench is the best seat in Mile End for watching rain. It's first come, first served.",
+      "bestFor": "reading while it pours",
+      "image": "feuillet-books",
+      "imageAlt": "Shelves of used books beside a small café counter",
+      "caption": "window bench, 12 seats total",
+      "retrievedAt": "2026-12-09",
+      "reviews": [
+        { "author": "Sophie T.", "rating": 5, "relativeTime": "1 month ago", "text": "My favourite place to hide from the weather. Grab a book, grab a coffee, forget about time. The owner recommended me a novel I've now read twice." },
+        { "author": "Jonah R.", "rating": 5, "relativeTime": "4 months ago", "text": "Tiny, quiet, perfect. Not a laptop place, which is exactly why I love it." }
+      ]
+    },
+    {
+      "id": "salon-fernand",
+      "name": "Salon Fernand",
+      "kind": "cafe",
+      "category": "Tea room",
+      "rating": 4.6,
+      "reviewCount": 438,
+      "priceLevel": "$$",
+      "priceNote": "pot of tea $7–12",
+      "address": "5317 avenue du Parc",
+      "hours": "Tue–Sun 11:00–21:00",
+      "lat": 45.5205,
+      "lng": -73.6031,
+      "attributes": ["Indoor seating", "Quiet", "Reservations"],
+      "fitScore": 88,
+      "scenarioPhrase": "on a rainy day",
+      "whyItFits": [
+        "A second-floor tea room above a fabric shop, with low armchairs and big radiators under every window. Teas come in pots sized for an hour, which sets the pace.",
+        "It's the only place on this list that takes reservations, so it's the safe bet if you're meeting someone and can't risk a full room."
+      ],
+      "tip": "Book the corner table by the radiator through the link on their Google listing.",
+      "bestFor": "quiet, warm, bookable",
+      "image": "fernand-tea",
+      "imageAlt": "Teapot and cups on a low table by a window",
+      "caption": "radiator corner, upstairs",
+      "retrievedAt": "2026-12-09",
+      "reviews": [
+        { "author": "Camille B.", "rating": 5, "relativeTime": "2 weeks ago", "text": "Came here on a freezing wet Sunday and it felt like a living room. The hojicha pot lasted us almost two hours." },
+        { "author": "Arjun P.", "rating": 4, "relativeTime": "3 months ago", "text": "Lovely and calm. Food menu is small, so come for tea and pastries rather than lunch." }
+      ]
+    },
+    {
+      "id": "atelier-noir",
+      "name": "Atelier Noir",
+      "kind": "cafe",
+      "category": "Espresso bar & workshop",
+      "rating": 4.5,
+      "reviewCount": 921,
+      "priceLevel": "$$",
+      "priceNote": "flat white ~$5.25",
+      "address": "92 rue Bernard O",
+      "hours": "Daily 8:00–18:00",
+      "lat": 45.5248,
+      "lng": -73.5995,
+      "attributes": ["Indoor seating", "Wi-Fi", "Outlets"],
+      "fitScore": 82,
+      "scenarioPhrase": "on a rainy day",
+      "whyItFits": [
+        "A converted garage with a roll-up door that stays shut from October to April. Thirty-odd seats, high ceilings, and outlets along the whole back wall, which makes it the pick if the rain is going to cost you a working afternoon.",
+        "It's louder than the others — there's a ceramics workshop at the back — so bring headphones."
+      ],
+      "tip": "Weekdays after 3pm are noticeably quieter once the morning laptop crowd leaves.",
+      "bestFor": "working while you wait",
+      "image": "atelier-garage-cafe",
+      "imageAlt": "Industrial café with a high ceiling and long bar",
+      "caption": "garage door, closed till spring",
+      "retrievedAt": "2026-12-09",
+      "reviews": [
+        { "author": "Lena F.", "rating": 5, "relativeTime": "1 month ago", "text": "Huge space for Mile End, lots of plugs, great espresso. My go-to when it's too grim to work from home." },
+        { "author": "Patrick M.", "rating": 4, "relativeTime": "5 months ago", "text": "Can get loud with the pottery wheel going, but honestly that's part of the charm." }
+      ]
+    },
+    {
+      "id": "boulangerie-ruelle-bleue",
+      "name": "Boulangerie Ruelle Bleue",
+      "kind": "bakery",
+      "category": "Bakery with seating",
+      "rating": 4.7,
+      "reviewCount": 1567,
+      "priceLevel": "$",
+      "priceNote": "soup + bread $11",
+      "address": "5590 boulevard Saint-Laurent",
+      "hours": "Wed–Mon 7:00–17:00",
+      "lat": 45.5262,
+      "lng": -73.5967,
+      "attributes": ["Indoor seating", "Lunch", "Kid-friendly"],
+      "fitScore": 79,
+      "scenarioPhrase": "on a rainy day",
+      "whyItFits": [
+        "Most bakeries in the area are takeaway only. This one has a heated back room with eight tables and a soup of the day that appears, according to several reviewers, whenever the temperature drops below ten degrees.",
+        "It closes at 5pm, which is the one reason it isn't higher on the list."
+      ],
+      "tip": "Soup sells out by 1:30 on wet days. Order it first and pick your pastry after.",
+      "bestFor": "a warm lunch",
+      "image": "ruelle-bleue-bread",
+      "imageAlt": "Fresh loaves of bread on wooden shelves",
+      "caption": "soup day, obviously",
+      "retrievedAt": "2026-12-09",
+      "reviews": [
+        { "author": "Hélène G.", "rating": 5, "relativeTime": "1 week ago", "text": "Leek and potato soup with their sourdough on a rainy Wednesday — honestly the best twelve dollars I've spent this month." },
+        { "author": "Tom W.", "rating": 4, "relativeTime": "2 months ago", "text": "Great croissants. The back seating area is small but warm and nobody rushes you." }
+      ]
+    }
+  ],
+  "faq": [
+    { "q": "What is the best café in Mile End for a rainy day?", "a": "Café Parapluie on rue Saint-Viateur is the strongest all-round pick: it has the most indoor seats in the neighbourhood, opens a back room on wet days, holds a 4.7 Google rating from over 1,200 reviews, and stays open until 7pm daily." },
+    { "q": "Which Mile End cafés let you stay for a long time?", "a": "Café Parapluie, Librairie Feuillet and Salon Fernand all have recent Google reviews describing stays of two to three hours without pressure to leave. Atelier Noir is also laptop-tolerant and has outlets along the back wall." },
+    { "q": "Is there a café in Mile End that takes reservations?", "a": "Salon Fernand, a second-floor tea room on avenue du Parc, takes reservations. The others on this list are walk-in only." },
+    { "q": "Where can I get a warm lunch in Mile End when it's raining?", "a": "Boulangerie Ruelle Bleue on boulevard Saint-Laurent serves a soup of the day with sourdough in a heated back room. It closes at 5pm and the soup tends to sell out by early afternoon on wet days." }
+  ],
+  "closing": {
+    "heading": "Which one should you pick?",
+    "body": [
+      "If you're alone with a book, Librairie Feuillet. If you're with someone and want certainty, book Salon Fernand. If you just need a seat right now, walk to Café Parapluie — it's the one most likely to have space.",
+      "We re-check this list against Google Maps every few weeks. If a place changes its hours or its reviews start to slip, it comes off."
+    ]
+  }
+}

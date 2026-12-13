@@ -1,0 +1,209 @@
+{
+  "slug": "kitsilano-dog-friendly-brunch",
+  "dataSource": "sample",
+  "title": "Dog-Friendly Brunch in Kitsilano, Vancouver: 5 Spots Where Your Dog Is Actually Welcome",
+  "seoTitle": "Dog-Friendly Brunch in Kitsilano, Vancouver (2026): 5 Covered Patios",
+  "description": "Five Kitsilano brunch spots with covered, heated patios where dogs are welcome year-round — ranked from Google Maps ratings and what dog owners say in reviews.",
+  "keywords": ["dog friendly brunch Kitsilano", "dog friendly patio Vancouver", "brunch with dog Kits", "covered patio dogs Vancouver"],
+  "scenario": "with-dogs",
+  "district": "kitsilano",
+  "publishedAt": "2026-11-25",
+  "updatedAt": "2026-12-11",
+  "author": "Corner Table Desk",
+  "readingMinutes": 6,
+  "heroImage": "kits-dog-patio",
+  "heroAlt": "A dog resting under a café table on a patio",
+  "heroCaption": "W 4th, Sunday, one very good boy",
+  "quickAnswer": "For brunch with a dog in Kitsilano, Tidewater Kitchen on West 4th has the largest covered and heated patio and brings water bowls without asking; Little Bay Coffee Co. is the quickest option near Kits Beach; and Larch Street Diner is the only one that lets dogs inside. Because Vancouver brunch season is also rain season, every pick has a covered patio.",
+  "intro": [
+    "In Vancouver, \"dog-friendly patio\" often means a sidewalk table in the drizzle with a sign that says dogs are tolerated. Kitsilano has more dogs per block than almost anywhere in the city, so the bar should be higher.",
+    "We looked for places that are dog-friendly on purpose: covered patios that work from October to April, staff who keep treats behind the counter, and reviews written by people who clearly brought their dog and came back."
+  ],
+  "methodology": {
+    "summary": "We searched Google Maps for brunch restaurants and cafés in Kitsilano that list dogs as allowed or have outdoor seating, then kept places with a 4.4+ rating and 200+ reviews. Each was scored on whether the patio is covered or heated, the share of reviews that mention dogs positively, and weekend brunch hours.",
+    "placesScanned": 51,
+    "reviewsRead": 1980,
+    "minRating": 4.4,
+    "minReviews": 200,
+    "walkRadius": "15-minute",
+    "signals": [
+      "\"Allows dogs\" or \"Outdoor seating\" listed on Google Maps",
+      "Covered or heated patio confirmed in photos or reviews",
+      "Reviews mentioning \"dog\", \"pup\", \"water bowl\" or \"treats\" in a positive context",
+      "Brunch served until at least 2pm on weekends"
+    ]
+  },
+  "places": [
+    {
+      "id": "tidewater-kitchen",
+      "name": "Tidewater Kitchen",
+      "kind": "restaurant",
+      "category": "Brunch restaurant",
+      "cuisine": "Pacific Northwest",
+      "rating": 4.6,
+      "reviewCount": 1743,
+      "priceLevel": "$$",
+      "priceNote": "mains $18–26",
+      "address": "2210 W 4th Ave",
+      "hours": "Sat–Sun 8:30–15:00, Wed–Fri 9:00–14:00",
+      "lat": 49.2683,
+      "lng": -123.1574,
+      "attributes": ["Allows dogs", "Covered patio", "Heated patio", "Reservations"],
+      "fitScore": 95,
+      "scenarioPhrase": "with your dog",
+      "whyItFits": [
+        "The patio is a proper room: roofed, heated, with a canvas wind wall on the street side and hooks under every table for leashes. Around one in eight recent reviews mention a dog, almost all of them positively.",
+        "They take patio reservations, which matters — on a dry Sunday the dog tables are gone by 9:30."
+      ],
+      "tip": "Ask for the corner tables by the heater. There's more floor space for a big dog to lie down.",
+      "bestFor": "the full sit-down brunch",
+      "image": "tidewater-patio",
+      "imageAlt": "Covered restaurant patio with heaters and plants",
+      "caption": "patio heaters on by 9am",
+      "retrievedAt": "2026-12-11",
+      "reviews": [
+        { "author": "Rachel N.", "rating": 5, "relativeTime": "2 weeks ago", "text": "Our golden retriever got a water bowl and a biscuit before we even got menus. Patio was warm even in the rain. Eggs benny with smoked salmon was excellent." },
+        { "author": "Kevin O.", "rating": 4, "relativeTime": "1 month ago", "text": "Great food, very dog-friendly. Book ahead for weekends — we waited 40 minutes without a reservation." }
+      ]
+    },
+    {
+      "id": "little-bay-coffee",
+      "name": "Little Bay Coffee Co.",
+      "kind": "cafe",
+      "category": "Café & light brunch",
+      "rating": 4.7,
+      "reviewCount": 892,
+      "priceLevel": "$",
+      "priceNote": "breakfast sandwich $11",
+      "address": "1905 Cornwall Ave",
+      "hours": "Daily 7:00–16:00",
+      "lat": 49.2731,
+      "lng": -123.1489,
+      "attributes": ["Allows dogs", "Covered patio", "Takeout"],
+      "fitScore": 89,
+      "scenarioPhrase": "with your dog",
+      "whyItFits": [
+        "Two blocks from Kits Beach, with an awning-covered side patio and a self-serve water station next to the door. It's counter service, so this is the pick when you want to eat fast and get back to the walk.",
+        "There's a jar of dog treats on the counter, and reviewers keep mentioning the staff knowing their dogs' names."
+      ],
+      "tip": "Order the breakfast sandwich to stay. It comes out faster than the bowls on busy mornings.",
+      "bestFor": "quick bite after the beach",
+      "image": "little-bay-coffee",
+      "imageAlt": "Coffee cup and breakfast sandwich on an outdoor table",
+      "caption": "post-beach fuel",
+      "retrievedAt": "2026-12-11",
+      "reviews": [
+        { "author": "Priya S.", "rating": 5, "relativeTime": "1 week ago", "text": "Our daily stop after the beach. The barista knows our dog by name and there's always a treat waiting. Coffee is great too." },
+        { "author": "Mike D.", "rating": 5, "relativeTime": "3 months ago", "text": "Covered patio is a lifesaver in winter. Simple food done really well." }
+      ]
+    },
+    {
+      "id": "larch-street-diner",
+      "name": "Larch Street Diner",
+      "kind": "restaurant",
+      "category": "Diner",
+      "cuisine": "American",
+      "rating": 4.4,
+      "reviewCount": 1206,
+      "priceLevel": "$$",
+      "priceNote": "mains $16–22",
+      "address": "2475 W Broadway",
+      "hours": "Daily 8:00–15:00",
+      "lat": 49.2641,
+      "lng": -123.1608,
+      "attributes": ["Allows dogs", "Dogs allowed inside", "Kid-friendly"],
+      "fitScore": 86,
+      "scenarioPhrase": "with your dog",
+      "whyItFits": [
+        "The only place on this list where dogs can come inside, in a side room with tiled floors that the owners call the dog room. On a cold, wet morning that makes it the best option by a distance.",
+        "The food is classic diner — big plates, bottomless filter coffee. The rating is a little lower because of weekend wait times, not the food."
+      ],
+      "tip": "The dog room has only five tables. Put your name down and walk the block while you wait.",
+      "bestFor": "dogs inside, rainy mornings",
+      "image": "larch-diner-booth",
+      "imageAlt": "Diner booth with checked tiles and coffee mugs",
+      "caption": "the dog room, tiled floors",
+      "retrievedAt": "2026-12-11",
+      "reviews": [
+        { "author": "Erin C.", "rating": 5, "relativeTime": "3 weeks ago", "text": "A diner with an actual indoor room for dogs!! Our corgi was in heaven. Pancakes are huge." },
+        { "author": "Sam H.", "rating": 4, "relativeTime": "2 months ago", "text": "Good food, very relaxed about dogs. Weekend wait can be long, go before 9." }
+      ]
+    },
+    {
+      "id": "arbutus-and-rye",
+      "name": "Arbutus & Rye",
+      "kind": "bakery",
+      "category": "Bakery café",
+      "rating": 4.6,
+      "reviewCount": 674,
+      "priceLevel": "$$",
+      "priceNote": "pastry + coffee ~$10",
+      "address": "2096 Arbutus St",
+      "hours": "Tue–Sun 8:00–15:00",
+      "lat": 49.2672,
+      "lng": -123.1531,
+      "attributes": ["Allows dogs", "Covered patio", "Vegetarian options"],
+      "fitScore": 83,
+      "scenarioPhrase": "with your dog",
+      "whyItFits": [
+        "A small bakery with a pergola-covered garden patio behind the building, away from street traffic — useful if your dog gets anxious around buses and bikes.",
+        "They bake peanut butter dog biscuits on Saturdays, which appear in a surprising number of reviews."
+      ],
+      "tip": "The garden gate on the lane side lets you walk in without taking your dog through the shop.",
+      "bestFor": "calm garden, nervous dogs",
+      "image": "arbutus-garden",
+      "imageAlt": "Garden patio with a wooden pergola and string lights",
+      "caption": "lane-side garden gate",
+      "retrievedAt": "2026-12-11",
+      "reviews": [
+        { "author": "Jess M.", "rating": 5, "relativeTime": "1 month ago", "text": "Quiet back garden, perfect for our reactive rescue dog. The Saturday dog biscuits are adorable. The cardamom knot is incredible." },
+        { "author": "Alan Y.", "rating": 4, "relativeTime": "4 months ago", "text": "Lovely spot, limited seating so it fills up. Worth it." }
+      ]
+    },
+    {
+      "id": "saltbox-bakery",
+      "name": "Saltbox",
+      "kind": "restaurant",
+      "category": "All-day brunch",
+      "cuisine": "Brunch",
+      "rating": 4.5,
+      "reviewCount": 1018,
+      "priceLevel": "$$",
+      "priceNote": "mains $17–24",
+      "address": "3010 W 4th Ave",
+      "hours": "Daily 9:00–16:00",
+      "lat": 49.2679,
+      "lng": -123.1702,
+      "attributes": ["Allows dogs", "Heated patio", "Vegan options"],
+      "fitScore": 80,
+      "scenarioPhrase": "with your dog",
+      "whyItFits": [
+        "A big heated sidewalk patio at the west end of 4th, serving brunch until 4pm — the latest on this list, so it's where you go when the morning walk ran long.",
+        "The patio is heated but only partly covered, so it ranks lower on properly wet days."
+      ],
+      "tip": "The three tables under the awning are the only fully dry ones. Ask for them by name.",
+      "bestFor": "late brunch, big groups",
+      "image": "saltbox-brunch",
+      "imageAlt": "Brunch plates with eggs and toast on a table",
+      "caption": "brunch till 4, bless",
+      "retrievedAt": "2026-12-11",
+      "reviews": [
+        { "author": "Natalie V.", "rating": 5, "relativeTime": "2 weeks ago", "text": "Brought two dogs and four friends, they set us up on the patio with water bowls straight away. Shakshuka was great." },
+        { "author": "Chris L.", "rating": 4, "relativeTime": "1 month ago", "text": "Heaters keep it comfortable but the far end of the patio gets wet when it really rains." }
+      ]
+    }
+  ],
+  "faq": [
+    { "q": "Where can I have brunch with my dog in Kitsilano?", "a": "Tidewater Kitchen on West 4th Avenue is the top pick: a covered, heated patio, water bowls brought without asking, patio reservations, and a 4.6 Google rating from over 1,700 reviews. Little Bay Coffee Co., Larch Street Diner, Arbutus & Rye and Saltbox are also dog-friendly." },
+    { "q": "Are there restaurants in Kitsilano that allow dogs inside?", "a": "Larch Street Diner on West Broadway has a separate indoor room where dogs are allowed. Under BC health rules most restaurants can only seat dogs outdoors, so indoor dog seating is rare." },
+    { "q": "Which dog-friendly patios in Kitsilano are covered for rain?", "a": "Tidewater Kitchen, Little Bay Coffee Co. and Arbutus & Rye all have fully covered patios. Saltbox's patio is heated but only partly covered, with three dry tables under the awning." },
+    { "q": "Do I need a reservation for dog-friendly brunch in Kitsilano?", "a": "Only Tidewater Kitchen takes patio reservations, and they're worth making for weekends. The others are walk-in; arrive before 9:30am on Saturdays and Sundays." }
+  ],
+  "closing": {
+    "heading": "Which one should you pick?",
+    "body": [
+      "Planning a proper brunch: book Tidewater Kitchen. Pouring rain and a cold dog: Larch Street Diner's dog room. Quick coffee after the beach: Little Bay. Nervous dog: Arbutus & Rye's back garden.",
+      "Dog policies change. We re-check each listing's Google Maps attributes and recent reviews on every refresh, but call ahead if you're bringing more than one large dog."
+    ]
+  }
+}

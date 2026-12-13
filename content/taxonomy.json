@@ -1,0 +1,15 @@
+{
+  "scenarios": [
+    { "slug": "rainy-day", "label": "When it's raining", "short": "Rainy day", "icon": "rain", "blurb": "Indoor seats, long stays, warm drinks and no one rushing you back out into the weather." },
+    { "slug": "with-dogs", "label": "With your dog", "short": "Dog-friendly", "icon": "paw", "blurb": "Places where dogs are welcome inside or on a covered patio, and staff bring the water bowl unprompted." },
+    { "slug": "solo-dining", "label": "Eating alone", "short": "Solo dining", "icon": "user", "blurb": "Counter seats, single portions and rooms where a table for one never feels like an afterthought." },
+    { "slug": "late-night", "label": "After 10pm", "short": "Late night", "icon": "moon", "blurb": "Kitchens that are still cooking when everything else on the street has gone dark." },
+    { "slug": "laptop-friendly", "label": "Working remotely", "short": "Laptop-friendly", "icon": "laptop", "blurb": "Reliable Wi-Fi, outlets within reach and owners who are fine with a three-hour flat white." },
+    { "slug": "first-date", "label": "First date", "short": "First date", "icon": "heart", "blurb": "Low light, low noise, easy exits. Good food that doesn't demand all the attention." }
+  ],
+  "districts": [
+    { "slug": "mile-end", "name": "Mile End", "city": "Montréal", "region": "QC", "country": "Canada", "countryCode": "CA", "blurb": "Bagel ovens, bookshops and second-floor studios between Parc and Saint-Laurent." },
+    { "slug": "kitsilano", "name": "Kitsilano", "city": "Vancouver", "region": "BC", "country": "Canada", "countryCode": "CA", "blurb": "Beach-adjacent West Side streets where half the brunch crowd has a leash in hand." },
+    { "slug": "shimokitazawa", "name": "Shimokitazawa", "city": "Tokyo", "region": "Setagaya", "country": "Japan", "countryCode": "JP", "blurb": "Narrow lanes of vintage shops, small theaters and eight-seat counters." }
+  ]
+}

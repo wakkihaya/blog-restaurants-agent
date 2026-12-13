@@ -1,0 +1,209 @@
+{
+  "slug": "shimokitazawa-solo-dining",
+  "dataSource": "sample",
+  "title": "Eating Alone in Shimokitazawa, Tokyo: 5 Counter Seats Made for One",
+  "seoTitle": "Solo Dining in Shimokitazawa, Tokyo (2026): 5 Counter Spots for One",
+  "description": "Five Shimokitazawa counters, kissaten and izakaya where a table for one is the default — with Google Maps ratings, ticket-machine tips and what solo diners say.",
+  "keywords": ["solo dining Shimokitazawa", "eating alone Tokyo", "counter seat restaurant Shimokitazawa", "hitori gohan Shimokitazawa"],
+  "scenario": "solo-dining",
+  "district": "shimokitazawa",
+  "publishedAt": "2026-12-02",
+  "updatedAt": "2026-12-12",
+  "author": "Corner Table Desk",
+  "readingMinutes": 6,
+  "heroImage": "shimokita-counter-night",
+  "heroAlt": "Warmly lit wooden counter in a small Tokyo restaurant",
+  "heroCaption": "8 seats, 1 cook, no small talk required",
+  "quickAnswer": "For eating alone in Shimokitazawa, Soba Hitori has an all-counter room and single-portion sets from ¥1,100; Curry Kōbō 7 is fastest, with a ticket machine and no conversation required; and Izakaya Tsubame is the friendliest solo spot for an evening drink. All five picks have 4.3+ Google ratings and at least half their seats at a counter.",
+  "intro": [
+    "Tokyo is the easiest big city in the world to eat alone in, and Shimokitazawa may be the easiest part of it. The neighbourhood was built in small pieces — eight-seat counters, second-floor kissaten, stand-up bars — and almost none of them assume you came with someone.",
+    "Still, some places do it better. We looked for counters where a solo diner is the normal customer: single portions, no table charge for one, and staff who don't make you feel like you're taking up a table that could hold four."
+  ],
+  "methodology": {
+    "summary": "We searched Google Maps for restaurants, izakaya and kissaten within a ten-minute walk of Shimokitazawa Station and kept places with a 4.3+ rating and 100+ reviews. Each was scored on counter seating share, single-portion menu options, and how often English and Japanese reviews mention coming alone (一人, ひとり, solo).",
+    "placesScanned": 88,
+    "reviewsRead": 3140,
+    "minRating": 4.3,
+    "minReviews": 100,
+    "walkRadius": "10-minute",
+    "signals": [
+      "At least half of seats at a counter, confirmed in photos",
+      "Single-portion sets or no minimum order for one",
+      "Reviews mentioning 一人 / ひとり / solo / alone in a positive context",
+      "No table charge (otōshi) complaints from solo diners"
+    ]
+  },
+  "places": [
+    {
+      "id": "soba-hitori",
+      "name": "Soba Hitori",
+      "kind": "restaurant",
+      "category": "Soba counter",
+      "cuisine": "Japanese",
+      "rating": 4.6,
+      "reviewCount": 742,
+      "priceLevel": "¥",
+      "priceNote": "sets ¥1,100–1,800",
+      "address": "2-14-8 Kitazawa, Setagaya",
+      "hours": "Daily 11:30–15:00, 17:30–21:00",
+      "lat": 35.6618,
+      "lng": 139.6672,
+      "attributes": ["Counter seating", "Good for solo", "Cash & IC card"],
+      "fitScore": 95,
+      "scenarioPhrase": "for a solo meal",
+      "whyItFits": [
+        "Ten seats, all at a cypress counter facing the cook. Every set is a single portion, and the menu has a small \"for one\" section with half-size tempura so you can try more without ordering for two.",
+        "Japanese reviews repeatedly call it 一人でも入りやすい — easy to walk into alone — and English reviewers say the same."
+      ],
+      "tip": "Ask for the soba-yu (cooking water) at the end. They bring it automatically to regulars, so newcomers sometimes miss it.",
+      "bestFor": "a calm, proper meal",
+      "image": "soba-counter",
+      "imageAlt": "Bowl of cold soba noodles on a wooden counter",
+      "caption": "the half-size tempura set",
+      "retrievedAt": "2026-12-12",
+      "reviews": [
+        { "author": "Yuki T.", "rating": 5, "relativeTime": "2 weeks ago", "text": "一人でも気兼ねなく入れるお店。カウンターで職人さんの手元を見ながら食べるそばは格別です。" },
+        { "author": "Hannah W.", "rating": 5, "relativeTime": "1 month ago", "text": "Travelling solo and this was my favourite meal in Tokyo. Quiet, beautiful, and the staff were so kind about my bad Japanese." }
+      ]
+    },
+    {
+      "id": "curry-kobo-7",
+      "name": "Curry Kōbō 7",
+      "kind": "restaurant",
+      "category": "Soup curry stand",
+      "cuisine": "Japanese curry",
+      "rating": 4.4,
+      "reviewCount": 1356,
+      "priceLevel": "¥",
+      "priceNote": "¥980–1,450",
+      "address": "2-26-3 Kitazawa, Setagaya",
+      "hours": "Daily 11:00–22:00",
+      "lat": 35.6629,
+      "lng": 139.6681,
+      "attributes": ["Counter seating", "Ticket machine", "Quick service"],
+      "fitScore": 90,
+      "scenarioPhrase": "for a solo meal",
+      "whyItFits": [
+        "You order at a ticket machine by the door, hand the ticket over, and your curry arrives in about five minutes. There's no conversation required at any point, which some solo diners want.",
+        "The machine has an English toggle and photos, and the spice level runs from 0 to 10."
+      ],
+      "tip": "Level 4 is where most reviewers say it gets hot. Start at 3 if you're unsure.",
+      "bestFor": "fast, zero-interaction",
+      "image": "soup-curry-bowl",
+      "imageAlt": "Bowl of soup curry with vegetables",
+      "caption": "level 3, no regrets",
+      "retrievedAt": "2026-12-12",
+      "reviews": [
+        { "author": "Kenji M.", "rating": 4, "relativeTime": "3 weeks ago", "text": "ひとりランチの定番。券売機で注文できるので楽。野菜カレーがおすすめ。" },
+        { "author": "Laura P.", "rating": 5, "relativeTime": "2 months ago", "text": "Perfect solo lunch — ticket machine has English, sat at the counter, done in 20 minutes. The chicken soup curry is excellent." }
+      ]
+    },
+    {
+      "id": "izakaya-tsubame",
+      "name": "Izakaya Tsubame",
+      "kind": "bar",
+      "category": "Counter izakaya",
+      "cuisine": "Izakaya",
+      "rating": 4.5,
+      "reviewCount": 518,
+      "priceLevel": "¥¥",
+      "priceNote": "¥2,500–3,500 per person",
+      "address": "2-9-17 Kitazawa, Setagaya",
+      "hours": "Mon–Sat 17:00–24:00",
+      "lat": 35.6608,
+      "lng": 139.6689,
+      "attributes": ["Counter seating", "Late night", "English menu"],
+      "fitScore": 87,
+      "scenarioPhrase": "for a solo meal",
+      "whyItFits": [
+        "An eleven-seat counter izakaya where most of the evening crowd comes alone and leaves having spoken to the person next to them. Small plates are priced so that two or three make a meal for one.",
+        "The ¥400 otōshi (cover snack) is standard, but reviewers say it's actually good, which isn't always the case."
+      ],
+      "tip": "The far end of the counter is where the regulars sit and chat. Sit near the door if you'd rather be left alone.",
+      "bestFor": "an evening drink alone",
+      "image": "izakaya-counter",
+      "imageAlt": "Small izakaya counter with skewers and beer",
+      "caption": "far end = chatty end",
+      "retrievedAt": "2026-12-12",
+      "reviews": [
+        { "author": "Ryo S.", "rating": 5, "relativeTime": "1 week ago", "text": "一人飲みに最高。大将も常連さんも気さくで、気づいたら閉店まで飲んでいました。" },
+        { "author": "Marco B.", "rating": 4, "relativeTime": "2 months ago", "text": "Went alone, ended up sharing sake recommendations with the locals. Small plates are excellent, the chicken skin skewers especially." }
+      ]
+    },
+    {
+      "id": "kissa-ameoto",
+      "name": "Kissa Ame-oto",
+      "kind": "cafe",
+      "category": "Kissaten (retro café)",
+      "rating": 4.5,
+      "reviewCount": 389,
+      "priceLevel": "¥",
+      "priceNote": "coffee ¥650, toast set ¥900",
+      "address": "2-31-5 Kitazawa, Setagaya, 2F",
+      "hours": "Thu–Tue 10:00–20:00",
+      "lat": 35.6635,
+      "lng": 139.6665,
+      "attributes": ["Counter seating", "Quiet", "Good for solo"],
+      "fitScore": 84,
+      "scenarioPhrase": "for a solo meal",
+      "whyItFits": [
+        "A second-floor kissaten with a six-seat counter, siphon coffee and a thick-cut toast set. Talking above a murmur is discouraged by a small sign, so nearly everyone here is alone with a book.",
+        "It's breakfast and light lunch rather than a full meal, which is why it sits at number four."
+      ],
+      "tip": "The morning toast set (until 11:00) includes a boiled egg and coffee for ¥900.",
+      "bestFor": "a quiet solo breakfast",
+      "image": "kissaten-siphon",
+      "imageAlt": "Siphon coffee brewer on a retro café counter",
+      "caption": "siphon, slow, worth it",
+      "retrievedAt": "2026-12-12",
+      "reviews": [
+        { "author": "Aiko N.", "rating": 5, "relativeTime": "1 month ago", "text": "静かで落ち着く純喫茶。一人で本を読むのにぴったりです。" },
+        { "author": "Oliver J.", "rating": 4, "relativeTime": "4 months ago", "text": "Like stepping back to 1975. Lovely coffee, tiny space, everyone reading quietly." }
+      ]
+    },
+    {
+      "id": "yoru-no-pan",
+      "name": "Yoru no Pan",
+      "kind": "bakery",
+      "category": "Night bakery & stand bar",
+      "rating": 4.3,
+      "reviewCount": 276,
+      "priceLevel": "¥",
+      "priceNote": "bread + glass of wine ~¥1,500",
+      "address": "2-20-11 Kitazawa, Setagaya",
+      "hours": "Wed–Sun 18:00–01:00",
+      "lat": 35.6612,
+      "lng": 139.6658,
+      "attributes": ["Standing counter", "Late night", "Good for solo"],
+      "fitScore": 78,
+      "scenarioPhrase": "for a solo meal",
+      "whyItFits": [
+        "A bakery that opens at 6pm and sells bread with natural wine at a standing counter until 1am. Standing bars are made for solo visits — you take up one elbow's width and leave when you're done.",
+        "It's a snack, not dinner, so pair it with one of the places above."
+      ],
+      "tip": "Bread comes out of the oven in batches around 21:00 and 23:00. Time your visit for a warm loaf.",
+      "bestFor": "a late solo snack",
+      "image": "night-bakery",
+      "imageAlt": "Bread loaves and wine glasses on a bar counter at night",
+      "caption": "warm loaf at 23:00",
+      "retrievedAt": "2026-12-12",
+      "reviews": [
+        { "author": "Mei K.", "rating": 4, "relativeTime": "3 weeks ago", "text": "夜遅くに焼きたてのパンとワイン。一人でふらっと寄れるのが嬉しい。" },
+        { "author": "Sven A.", "rating": 5, "relativeTime": "2 months ago", "text": "Stopped by alone after a show. Warm sourdough and a glass of orange wine at midnight — exactly what I needed." }
+      ]
+    }
+  ],
+  "faq": [
+    { "q": "Is it normal to eat alone in Shimokitazawa?", "a": "Yes. Solo dining (hitori gohan) is common across Tokyo, and Shimokitazawa's many small counter restaurants are built for it. All five places in this guide have at least half their seats at a counter." },
+    { "q": "What is the best solo restaurant in Shimokitazawa?", "a": "Soba Hitori, an all-counter soba restaurant in Kitazawa 2-chome, is the top pick: single-portion sets from ¥1,100, half-size tempura for one, and a 4.6 Google rating from over 700 reviews." },
+    { "q": "Where can I eat alone in Shimokitazawa without speaking Japanese?", "a": "Curry Kōbō 7 uses a ticket machine with an English option and photos, so no conversation is needed. Izakaya Tsubame also has an English menu." },
+    { "q": "Do izakaya in Shimokitazawa charge a cover for solo diners?", "a": "Most izakaya charge an otōshi (a small cover dish), usually ¥300–500 per person, whether you come alone or in a group. Izakaya Tsubame's is ¥400." }
+  ],
+  "closing": {
+    "heading": "Which one should you pick?",
+    "body": [
+      "Lunch with no interaction: Curry Kōbō 7. A calm, proper dinner: Soba Hitori. An evening where you might end up talking to strangers: Izakaya Tsubame. And on the way home, Yoru no Pan.",
+      "Opening hours in Shimokitazawa shift often, especially for the smaller counters. We re-check every listing on Google Maps before each refresh."
+    ]
+  }
+}
