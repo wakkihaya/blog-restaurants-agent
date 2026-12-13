@@ -1,0 +1,21 @@
+{
+  "_comment": "Fictional search_places (Maps Experience agent tools) responses for --dry-run and tests. Shape: { summary, places[] } per the MCP reference. Not real businesses.",
+  "responses": [
+    {
+      "summary": "**Café Prise Murale** [0] (4.6★ (820) · 5401 boul. Saint-Laurent · $$) Visitors say there are outlets at nearly every table and the wifi holds up on video calls. **Le Bureau Volant** [1] is described as quiet in the afternoons, with remote workers staying for hours. **Comptoir Fairmount** [2] is loved for pastries, though some note limited plugs.",
+      "places": [
+        { "place": "places/fx-1", "id": "fx-1", "location": { "latitude": 45.5241, "longitude": -73.5981 }, "googleMapsLinks": { "placeUrl": "https://maps.google.com/?cid=0" }, "attribution": { "title": "Google Maps", "url": "https://maps.google.com" } },
+        { "place": "places/fx-2", "id": "fx-2", "location": { "latitude": 45.5251, "longitude": -73.6003 }, "googleMapsLinks": { "placeUrl": "https://maps.google.com/?cid=0" } },
+        { "place": "places/fx-3", "id": "fx-3", "location": { "latitude": 45.5226, "longitude": -73.5969 }, "googleMapsLinks": { "placeUrl": "https://maps.google.com/?cid=0" } }
+      ]
+    },
+    {
+      "summary": "Remote workers recommend Le Bureau Volant [0] for plenty of plugs. Café Prise Murale [1] gets busy at lunch but stays laptop friendly. Café Far Away [2] in another neighbourhood also has wifi.",
+      "places": [
+        { "place": "places/fx-2", "id": "fx-2", "location": { "latitude": 45.5251, "longitude": -73.6003 } },
+        { "place": "places/fx-1", "id": "fx-1", "location": { "latitude": 45.5241, "longitude": -73.5981 } },
+        { "place": "places/fx-far", "id": "fx-far", "location": { "latitude": 45.4800, "longitude": -73.5800 } }
+      ]
+    }
+  ]
+}

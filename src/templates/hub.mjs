@@ -30,10 +30,10 @@ export function districtsIndex({ taxonomy, articles }) {
 export function aboutPage({ site }) {
   const steps = [
     ['01 · Topic', 'A scheduled job picks the next pair of district and situation from the topic queue, e.g. "Mile End" × "rainy day".'],
-    ['02 · Search', 'It runs several Text Search queries against the Google Maps Places API, biased to the district boundary, and collects 40–80 candidates.'],
-    ['03 · Details', 'For each candidate it fetches Place Details: rating, review count, price level, opening hours, attributes such as dog-friendliness or outdoor seating, and up to five recent reviews.'],
-    ['04 · Score', 'A Bayesian-adjusted rating (so 4.9 from 12 reviews does not beat 4.7 from 900) is combined with situation signals: attributes plus how often reviews mention things like "cozy", "stayed for hours" or "water bowl".'],
-    ['05 · Draft', 'The top five to seven places, with their data and review excerpts, are handed to a language model that drafts the guide in our house style. Facts come only from the data.'],
+    ['02 · Discover', 'An agent asks Google Maps situation-specific questions inside the district — "cafés where people stay for hours when it rains", "brunch with a covered patio that welcomes dogs" — and collects candidates plus what visitors say about each.'],
+    ['03 · Verify', 'For every candidate we fetch the listing itself from Google Maps: rating, review count, price, opening hours, attributes such as dogs allowed, and recent reviews. Places that fail a hard requirement (a dog guide needs "dogs allowed") are dropped.'],
+    ['04 · Score', 'A Bayesian-adjusted rating (so 4.9 from 12 reviews does not beat 4.7 from 900) is combined with situation signals: matching attributes, what reviews and visitors mention, and how many of the situation searches surfaced the place.'],
+    ['05 · Draft', 'A language model drafts the guide from the verified listing data, using the visitor insights only to decide what matters. Ratings, hours and prices come from the listing, never from the model.'],
     ['06 · Check', 'An editor checks the draft against Google Maps, removes anything stale, and publishes. Each guide is re-checked on a schedule and shows its last-updated date.'],
   ];
   return `${breadcrumbs([{ name: 'Home', path: '/' }, { name: 'How we pick', path: '/about/' }])}

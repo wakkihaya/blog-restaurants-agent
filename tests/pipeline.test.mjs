@@ -14,7 +14,11 @@ test('dry run drafts a valid article from fixtures, filtering closed and low-rev
   const names = article.places.map((p) => p.name);
   assert.ok(!names.includes('Closed Café') && !names.includes('Tiny New Spot'));
   assert.equal(names[0], 'Café Prise Murale');
+  assert.equal(names.at(-1), 'Comptoir Fairmount'); // penalised by "few outlets" in reviews/notes
   assert.equal(article.places[0].reviews[0].author, 'Sample Reviewer A');
+  assert.equal(article.places[0].discoveredVia, 'maps-agent-tools');
+  // MCP research notes are context only and must never be persisted.
+  assert.ok(!JSON.stringify(article).includes('wifi holds up on video calls'));
   await rm(new URL('../content/drafts', import.meta.url), { recursive: true, force: true });
 });
 
@@ -44,4 +48,16 @@ test('build emits pages, sitemap, llms.txt and parseable JSON-LD', async () => {
   assert.match(await readFile(join(out, 'sitemap.xml'), 'utf8'), /mile-end-rainy-day-cafes/);
   assert.match(await readFile(join(out, 'llms.txt'), 'utf8'), /Quick|Café Parapluie/);
   await rm(out, { recursive: true, force: true });
+});
+
+test('writer prompt keeps facts and research notes separate', async () => {
+  const { buildPrompt } = await import('../pipeline/draft.mjs');
+  const prompt = buildPrompt({
+    district: { name: 'Mile End', city: 'Montréal' }, scenario: { label: 'Working remotely' },
+    places: [{ id: 'a', googlePlaceId: 'pa', name: 'A', rating: 4.6, reviews: [{ text: 'great' }] }],
+    researchNotes: new Map([['pa', ['Visitors say outlets everywhere.']]]),
+  });
+  assert.match(prompt, /FACTS: \[\{"id":"a"/);
+  assert.match(prompt, /- a: Visitors say outlets everywhere\./);
+  assert.match(prompt, /never take numbers, hours or prices from them/);
 });

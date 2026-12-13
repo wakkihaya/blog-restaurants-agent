@@ -1,55 +1,254 @@
 {
-  "_comment": "Topic queue for the scheduled job. Each run takes the first entry with no published article. Signals map a situation to Google Places attributes and review keywords.",
+  "_comment": "Topic queue for the scheduled job. Each run takes the first entry with no published article. mcpQueries go to the Maps agent tools MCP (search_places); queries/includedTypes are the Places Text Search fallback. requiredAttributes are hard filters checked against Place Details.",
   "scenarioSignals": {
     "rainy-day": {
-      "includedTypes": ["cafe", "coffee_shop", "bakery", "tea_house"],
-      "queries": ["cozy cafe", "cafe with lots of seating", "tea room", "bakery with seating"],
-      "attributes": { "servesCoffee": 1, "outdoorSeating": 0 },
-      "keywords": ["cozy", "cosy", "rain", "rainy", "stayed for hours", "warm", "spacious", "lots of seating", "no rush"],
-      "negativeKeywords": ["asked to leave", "no seating", "takeout only", "cramped"]
+      "mcpQueries": [
+        "cozy cafes in {district}, {city} with lots of indoor seating where you can stay for hours on a rainy day",
+        "tea rooms and bakeries with seating in {district}, {city} that feel warm when it rains",
+        "quiet cafes in {district}, {city} good for reading while it rains"
+      ],
+      "includedTypes": [
+        "cafe",
+        "coffee_shop",
+        "bakery",
+        "tea_house"
+      ],
+      "queries": [
+        "cozy cafe",
+        "cafe with lots of seating",
+        "tea room",
+        "bakery with seating"
+      ],
+      "attributes": {
+        "servesCoffee": 1,
+        "outdoorSeating": 0
+      },
+      "keywords": [
+        "cozy",
+        "cosy",
+        "rain",
+        "rainy",
+        "stayed for hours",
+        "warm",
+        "spacious",
+        "lots of seating",
+        "no rush"
+      ],
+      "negativeKeywords": [
+        "asked to leave",
+        "no seating",
+        "takeout only",
+        "cramped",
+        "limited seating"
+      ]
     },
     "with-dogs": {
-      "includedTypes": ["restaurant", "cafe", "brunch_restaurant", "bakery"],
-      "queries": ["dog friendly brunch", "dog friendly patio", "cafe that allows dogs"],
-      "attributes": { "allowsDogs": 3, "outdoorSeating": 1 },
-      "keywords": ["dog", "pup", "puppy", "water bowl", "treats", "dog-friendly", "covered patio", "heated patio"],
-      "negativeKeywords": ["no dogs", "dogs not allowed", "asked us to leave with"]
+      "mcpQueries": [
+        "dog-friendly brunch restaurants in {district}, {city} with a covered or heated patio",
+        "cafes in {district}, {city} where staff welcome dogs and bring water bowls",
+        "restaurants in {district}, {city} that allow dogs inside"
+      ],
+      "includedTypes": [
+        "restaurant",
+        "cafe",
+        "brunch_restaurant",
+        "bakery"
+      ],
+      "queries": [
+        "dog friendly brunch",
+        "dog friendly patio",
+        "cafe that allows dogs"
+      ],
+      "attributes": {
+        "allowsDogs": 3,
+        "outdoorSeating": 1
+      },
+      "keywords": [
+        "dog",
+        "pup",
+        "puppy",
+        "water bowl",
+        "treats",
+        "dog-friendly",
+        "covered patio",
+        "heated patio"
+      ],
+      "negativeKeywords": [
+        "no dogs",
+        "dogs not allowed",
+        "asked us to leave with",
+        "dogs only on the sidewalk"
+      ],
+      "requiredAttributes": {
+        "allowsDogs": true
+      }
     },
     "solo-dining": {
-      "includedTypes": ["restaurant", "ramen_restaurant", "japanese_restaurant", "bar", "cafe"],
-      "queries": ["counter seating restaurant", "solo dining", "一人 ごはん", "izakaya counter"],
+      "mcpQueries": [
+        "restaurants in {district}, {city} with counter seating that are easy to eat at alone",
+        "solo-friendly ramen, soba or curry counters in {district}, {city}",
+        "izakaya or bars in {district}, {city} where people go alone and sit at the counter"
+      ],
+      "includedTypes": [
+        "restaurant",
+        "ramen_restaurant",
+        "japanese_restaurant",
+        "bar",
+        "cafe"
+      ],
+      "queries": [
+        "counter seating restaurant",
+        "solo dining",
+        "一人 ごはん",
+        "izakaya counter"
+      ],
       "attributes": {},
-      "keywords": ["solo", "alone", "by myself", "counter", "一人", "ひとり", "ticket machine"],
-      "negativeKeywords": ["minimum two", "groups only"]
+      "keywords": [
+        "solo",
+        "alone",
+        "by myself",
+        "counter",
+        "一人",
+        "ひとり",
+        "ticket machine"
+      ],
+      "negativeKeywords": [
+        "minimum two",
+        "groups only"
+      ]
     },
     "late-night": {
-      "includedTypes": ["restaurant", "bar"],
-      "queries": ["late night food", "open late restaurant", "kitchen open after midnight"],
+      "mcpQueries": [
+        "restaurants in {district}, {city} with the kitchen open after 11pm",
+        "late night food in {district}, {city} after the last train",
+        "bars in {district}, {city} that serve proper food late at night"
+      ],
+      "includedTypes": [
+        "restaurant",
+        "bar"
+      ],
+      "queries": [
+        "late night food",
+        "open late restaurant",
+        "kitchen open after midnight"
+      ],
       "attributes": {},
       "openAfterHour": 22,
-      "keywords": ["late", "after midnight", "open late", "last order"],
-      "negativeKeywords": ["kitchen closed early"]
+      "keywords": [
+        "late",
+        "after midnight",
+        "open late",
+        "last order"
+      ],
+      "negativeKeywords": [
+        "kitchen closed early"
+      ]
     },
     "laptop-friendly": {
-      "includedTypes": ["cafe", "coffee_shop"],
-      "queries": ["cafe with wifi", "laptop friendly cafe", "cafe to work from"],
-      "attributes": { "servesCoffee": 1 },
-      "keywords": ["wifi", "wi-fi", "outlets", "plugs", "work", "laptop", "remote"],
-      "negativeKeywords": ["no laptops", "no wifi"]
+      "mcpQueries": [
+        "laptop-friendly cafes in {district}, {city} with reliable wifi and power outlets",
+        "cafes in {district}, {city} where remote workers stay all afternoon",
+        "quiet coffee shops in {district}, {city} good for working"
+      ],
+      "includedTypes": [
+        "cafe",
+        "coffee_shop"
+      ],
+      "queries": [
+        "cafe with wifi",
+        "laptop friendly cafe",
+        "cafe to work from"
+      ],
+      "attributes": {
+        "servesCoffee": 1
+      },
+      "keywords": [
+        "wifi",
+        "wi-fi",
+        "outlets",
+        "plugs",
+        "work",
+        "laptop",
+        "remote"
+      ],
+      "negativeKeywords": [
+        "no laptops",
+        "no wifi",
+        "few outlets",
+        "limited plugs",
+        "no outlets",
+        "no plugs",
+        "laptops not allowed"
+      ]
     }
   },
   "queue": [
-    { "district": "mile-end", "scenario": "rainy-day", "workingTitle": "Rainy day cafés in Mile End" },
-    { "district": "kitsilano", "scenario": "with-dogs", "workingTitle": "Dog-friendly brunch in Kitsilano" },
-    { "district": "shimokitazawa", "scenario": "solo-dining", "workingTitle": "Eating alone in Shimokitazawa" },
-    { "district": "mile-end", "scenario": "laptop-friendly", "workingTitle": "Laptop-friendly cafés in Mile End with real outlets" },
-    { "district": "shimokitazawa", "scenario": "late-night", "workingTitle": "Shimokitazawa after the last train: food past midnight" },
-    { "district": "kitsilano", "scenario": "rainy-day", "workingTitle": "Kitsilano on a wet Sunday: indoor brunch without the queue" },
-    { "district": "mile-end", "scenario": "solo-dining", "workingTitle": "Bar seats for one in Mile End" }
+    {
+      "district": "mile-end",
+      "scenario": "rainy-day",
+      "workingTitle": "Rainy day cafés in Mile End"
+    },
+    {
+      "district": "kitsilano",
+      "scenario": "with-dogs",
+      "workingTitle": "Dog-friendly brunch in Kitsilano"
+    },
+    {
+      "district": "shimokitazawa",
+      "scenario": "solo-dining",
+      "workingTitle": "Eating alone in Shimokitazawa"
+    },
+    {
+      "district": "mile-end",
+      "scenario": "laptop-friendly",
+      "workingTitle": "Laptop-friendly cafés in Mile End with real outlets"
+    },
+    {
+      "district": "shimokitazawa",
+      "scenario": "late-night",
+      "workingTitle": "Shimokitazawa after the last train: food past midnight"
+    },
+    {
+      "district": "kitsilano",
+      "scenario": "rainy-day",
+      "workingTitle": "Kitsilano on a wet Sunday: indoor brunch without the queue"
+    },
+    {
+      "district": "mile-end",
+      "scenario": "solo-dining",
+      "workingTitle": "Bar seats for one in Mile End"
+    }
   ],
   "districtBounds": {
-    "mile-end": { "low": { "latitude": 45.5175, "longitude": -73.6075 }, "high": { "latitude": 45.5300, "longitude": -73.5920 } },
-    "kitsilano": { "low": { "latitude": 49.2590, "longitude": -123.1780 }, "high": { "latitude": 49.2760, "longitude": -123.1450 } },
-    "shimokitazawa": { "low": { "latitude": 35.6570, "longitude": 139.6620 }, "high": { "latitude": 35.6670, "longitude": 139.6730 } }
+    "mile-end": {
+      "low": {
+        "latitude": 45.5175,
+        "longitude": -73.6075
+      },
+      "high": {
+        "latitude": 45.53,
+        "longitude": -73.592
+      }
+    },
+    "kitsilano": {
+      "low": {
+        "latitude": 49.259,
+        "longitude": -123.178
+      },
+      "high": {
+        "latitude": 49.276,
+        "longitude": -123.145
+      }
+    },
+    "shimokitazawa": {
+      "low": {
+        "latitude": 35.657,
+        "longitude": 139.662
+      },
+      "high": {
+        "latitude": 35.667,
+        "longitude": 139.673
+      }
+    }
   }
 }

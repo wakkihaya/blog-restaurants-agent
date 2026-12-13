@@ -22,6 +22,10 @@ jobs:
         env:
           GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Optional: separate key for the Maps agent tools MCP, Pro SKU toggle, or MCP kill switch.
+          MAPS_TOOLS_API_KEY: ${{ secrets.MAPS_TOOLS_API_KEY }}
+          MAPS_TOOLS_PRO: ${{ vars.MAPS_TOOLS_PRO }}
+          DISABLE_MAPS_MCP: ${{ vars.DISABLE_MAPS_MCP }}
       - name: Open PR with the draft
         uses: peter-evans/create-pull-request@v6
         with:

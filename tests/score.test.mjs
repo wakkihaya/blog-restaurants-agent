@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bayesianRating, scorePlace, rankPlaces, keywordHits } from '../pipeline/score.mjs';
+import { bayesianRating, scorePlace, rankPlaces, keywordHits, failsRequired } from '../pipeline/score.mjs';
 
 const signals = { attributes: { allowsDogs: 3 }, keywords: ['dog', 'water bowl'], negativeKeywords: ['no dogs'] };
 const place = (o) => ({ businessStatus: 'OPERATIONAL', rating: 4.6, userRatingCount: 500, reviews: [], ...o });
@@ -28,11 +28,32 @@ test('negative keywords are penalised', () => {
 
 test('closed places score zero and are dropped', () => {
   assert.equal(scorePlace(place({ businessStatus: 'CLOSED_PERMANENTLY' }), signals).score, 0);
-  assert.equal(rankPlaces([place({ businessStatus: 'CLOSED_PERMANENTLY' })], signals).length, 0);
+  assert.equal(rankPlaces([{ place: place({ businessStatus: 'CLOSED_PERMANENTLY' }) }], signals).length, 0);
 });
 
 test('rankPlaces applies thresholds, sorts and limits', () => {
-  const list = [place({ id: 'a', userRatingCount: 20 }), place({ id: 'b', allowsDogs: true }), place({ id: 'c' }), place({ id: 'd', rating: 4.0 })];
+  const list = [place({ id: 'a', userRatingCount: 20 }), place({ id: 'b', allowsDogs: true }), place({ id: 'c' }), place({ id: 'd', rating: 4.0 })].map((p) => ({ place: p }));
   const ranked = rankPlaces(list, signals, { minRating: 4.3, minReviews: 100, limit: 5 });
   assert.deepEqual(ranked.map((r) => r.place.id), ['b', 'c']);
+});
+
+test('required attributes are a hard filter', () => {
+  const strict = { ...signals, requiredAttributes: { allowsDogs: true } };
+  assert.deepEqual(failsRequired(place({}), strict.requiredAttributes), ['allowsDogs']);
+  assert.equal(scorePlace(place({ reviews: [review('dog heaven')] }), strict).score, 0);
+  assert.ok(scorePlace(place({ allowsDogs: true }), strict).score > 0);
+});
+
+test('MCP research notes and query consensus add situation signal', () => {
+  const s = { attributes: {}, keywords: ['cozy', 'stay for hours'], negativeKeywords: [], mcpQueries: ['q1', 'q2'] };
+  const bare = scorePlace(place({}), s).score;
+  const withNotes = scorePlace(place({}), s, { notes: ['Visitors call it cozy and stay for hours.'], foundBy: ['q1', 'q2'] }).score;
+  assert.ok(withNotes > bare + 20, `${withNotes} vs ${bare}`);
+});
+
+test('negative phrases in notes are penalised', () => {
+  const s = { attributes: {}, keywords: ['outlets'], negativeKeywords: ['few outlets'], mcpQueries: ['q'] };
+  const good = scorePlace(place({}), s, { notes: ['Outlets everywhere.'], foundBy: ['q'] }).score;
+  const bad = scorePlace(place({}), s, { notes: ['Lovely but few outlets.'], foundBy: ['q'] }).score;
+  assert.ok(bad < good);
 });

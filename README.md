@@ -6,7 +6,7 @@ Zero dependencies — Node 20+ only.
 
 ```bash
 npm run dev          # build + serve at http://localhost:4321
-npm test             # 17 tests + coverage
+npm test             # tests + coverage
 npm run pipeline:dry # draft a guide from fixtures (no API calls)
 npm run pipeline     # live: needs GOOGLE_MAPS_API_KEY (+ optional ANTHROPIC_API_KEY)
 ```
@@ -26,14 +26,34 @@ npm run pipeline     # live: needs GOOGLE_MAPS_API_KEY (+ optional ANTHROPIC_API
 
 ## Pipeline
 
-1. Pick the next unpublished `{district, scenario}` from `pipeline/topics.json`.
-2. Places API (New) **Text Search**, restricted to the district rectangle, for each scenario query.
-3. **Place Details** per candidate: rating, review count, hours, attributes (`allowsDogs`, `outdoorSeating`, …), up to 5 reviews.
-4. `score.mjs`: Bayesian-adjusted rating + scenario attributes + review keyword hits − negative keywords. Closed and low-review places drop out.
-5. `draft.mjs`: facts from Maps; Claude writes the prose (template fallback without a key).
-6. Validated draft written to `content/drafts/` → PR → editor moves it to `content/articles/`.
+```
+topic ─▶ [Maps agent tools MCP] discover candidates + visitor insights   (pipeline/discover.mjs)
+      ─▶ [Places API (New)]     Place Details per candidate = the facts  (pipeline/places-client.mjs)
+      ─▶ [score]                hard requirements, rating, situation fit (pipeline/score.mjs)
+      ─▶ [Claude]               prose from facts, insights as context    (pipeline/draft.mjs)
+      ─▶ content/drafts/*.json  → PR → editor → content/articles/
+```
 
-`places-client.mjs` exposes `searchText` / `getDetails`; an agent step using the Google Maps agent tools (MCP) can implement the same two functions.
+1. **Topic.** Next unpublished `{district, scenario}` in `pipeline/topics.json`.
+2. **Discover (MCP).** `search_places` on the Google Maps *Maps Experience agent tools* MCP (`https://mapstools.googleapis.com/mcp`) with natural-language, situation-specific queries (`mcpQueries`), biased to the district. Returns place IDs + an AI summary; the summary is split into per-place notes by its `[n]` citations. Out-of-district results are dropped. If the MCP is unavailable or finds fewer than 5 places, Places Text Search fills in.
+3. **Verify (Places API).** Place Details for each ID: rating, review count, price, hours, attributes (`allowsDogs`, `outdoorSeating`, …), up to 5 reviews. `requiredAttributes` (e.g. `allowsDogs: true` for dog guides) are hard filters.
+4. **Score.** Bayesian rating + attribute match + keyword hits in reviews *and* MCP notes + how many situation queries found the place − negative phrases ("few outlets", "no dogs").
+5. **Write.** Claude gets FACTS (from Place Details) and RESEARCH NOTES (from the MCP) separately; numbers/hours/prices may only come from FACTS.
+6. **Draft → PR.** Validated JSON lands in `content/drafts/`; the workflow opens a PR.
+
+**MCP notes are never written to disk.** Google's agent-tools docs say output must not be cached or stored, so notes live in memory for the writing step only (a test enforces this). Page facts come from Place Details.
+
+### Keys and settings
+
+| Env | Needed | What |
+|---|---|---|
+| `GOOGLE_MAPS_API_KEY` | yes | Key with **Places API (New)** and **Maps Experience agent tools** enabled |
+| `ANTHROPIC_API_KEY` | for real prose | Without it the draft has `[DRAFT]` placeholders |
+| `MAPS_TOOLS_API_KEY` | no | Separate key for the MCP (defaults to the Maps key) |
+| `MAPS_TOOLS_PRO=1` | no | Pro SKU: 10 results per query + `include_extended_details` (richer visitor insights) |
+| `DISABLE_MAPS_MCP=1` | no | Skip the MCP, use Places Text Search only |
+
+In GitHub: keys go in *Secrets*, `MAPS_TOOLS_PRO` / `DISABLE_MAPS_MCP` in *Variables*.
 
 ## SEO / AEO
 
