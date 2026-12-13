@@ -35,18 +35,18 @@ test('unauthorized requests never touch GitHub or Maps', async () => {
 test('drafts the next topic not published and not already in an open PR, then opens a PR', async () => {
   const opened = [];
   const github = {
-    openDraftTopicKeys: async () => new Set(['mile-end:laptop-friendly']), // pretend this one awaits review
+    openDraftTopicKeys: async () => new Set(['mission-district:laptop-friendly']), // pretend this one awaits review
     openDraftPr: async ({ topic, article }) => { opened.push({ topic, article }); return { url: 'https://github.com/o/r/pull/1' }; },
   };
   const env = { CRON_SECRET: 'abc', GITHUB_TOKEN: 't', GITHUB_REPO: 'o/r' };
   const handler = createCronHandler({ env, makeClients: () => ({ ...fixtureClientsSync, llm: null }), makeGitHub: () => github, log: quiet });
   const res = await handler(req('Bearer abc'));
   const body = await res.json();
-  // Next unpublished topic after skipping the open PR is shimokitazawa:late-night.
+  // Next unpublished topic after skipping the open PR is inner-sunset:rainy-day.
   // (Fixture Text Search ignores bounds, so fixture places stand in for the district.)
   assert.equal(res.status, 200);
   assert.equal(body.status, 'drafted');
-  assert.equal(body.topic.scenario, 'late-night');
+  assert.equal(body.topic.scenario, 'rainy-day');
   assert.equal(body.pr, 'https://github.com/o/r/pull/1');
   assert.equal(opened.length, 1);
   assert.equal(opened[0].article.dataSource, 'google-places');

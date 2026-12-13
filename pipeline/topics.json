@@ -184,6 +184,36 @@
   },
   "queue": [
     {
+      "district": "mission-district",
+      "scenario": "laptop-friendly",
+      "workingTitle": "Laptop-friendly cafés in the Mission"
+    },
+    {
+      "district": "inner-sunset",
+      "scenario": "rainy-day",
+      "workingTitle": "Foggy and rainy day cafés in the Inner Sunset"
+    },
+    {
+      "district": "hayes-valley",
+      "scenario": "first-date",
+      "workingTitle": "First date spots in Hayes Valley"
+    },
+    {
+      "district": "north-beach",
+      "scenario": "late-night",
+      "workingTitle": "Late-night food in North Beach"
+    },
+    {
+      "district": "mission-district",
+      "scenario": "with-dogs",
+      "workingTitle": "Dog-friendly patios in the Mission"
+    },
+    {
+      "district": "hayes-valley",
+      "scenario": "solo-dining",
+      "workingTitle": "Solo dining in Hayes Valley"
+    },
+    {
       "district": "mile-end",
       "scenario": "rainy-day",
       "workingTitle": "Rainy day cafés in Mile End"
@@ -220,6 +250,46 @@
     }
   ],
   "districtBounds": {
+    "mission-district": {
+      "low": {
+        "latitude": 37.748,
+        "longitude": -122.4245
+      },
+      "high": {
+        "latitude": 37.7695,
+        "longitude": -122.4065
+      }
+    },
+    "hayes-valley": {
+      "low": {
+        "latitude": 37.7715,
+        "longitude": -122.4315
+      },
+      "high": {
+        "latitude": 37.7795,
+        "longitude": -122.4195
+      }
+    },
+    "inner-sunset": {
+      "low": {
+        "latitude": 37.758,
+        "longitude": -122.4725
+      },
+      "high": {
+        "latitude": 37.7665,
+        "longitude": -122.4545
+      }
+    },
+    "north-beach": {
+      "low": {
+        "latitude": 37.7955,
+        "longitude": -122.4145
+      },
+      "high": {
+        "latitude": 37.8065,
+        "longitude": -122.4015
+      }
+    },
     "mile-end": {
       "low": {
         "latitude": 45.5175,
