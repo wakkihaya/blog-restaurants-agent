@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/**/*.mjs": {
+      "maxDuration": 300,
+      "includeFiles": "{content,pipeline}/**/*.json"
+    }
+  },
+  "crons": [
+    { "path": "/api/cron/pipeline", "schedule": "0 11 * * 1" }
+  ]
+}

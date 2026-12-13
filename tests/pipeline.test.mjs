@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rm } from 'node:fs/promises';
-import { run } from '../pipeline/run.mjs';
+import { run, nextTopic } from '../pipeline/run.mjs';
 import { createPlacesClient, PlacesError } from '../pipeline/places-client.mjs';
 import { build } from '../src/build.mjs';
 import { readFile } from 'node:fs/promises';
@@ -60,4 +60,10 @@ test('writer prompt keeps facts and research notes separate', async () => {
   assert.match(prompt, /FACTS: \[\{"id":"a"/);
   assert.match(prompt, /- a: Visitors say outlets everywhere\./);
   assert.match(prompt, /never take numbers, hours or prices from them/);
+});
+
+test('nextTopic skips published and pending topics', () => {
+  const q = [{ district: 'a', scenario: 'x' }, { district: 'b', scenario: 'y' }];
+  assert.deepEqual(nextTopic(q, new Set(['a:x'])), q[1]);
+  assert.equal(nextTopic(q, new Set(['a:x', 'b:y'])), undefined);
 });

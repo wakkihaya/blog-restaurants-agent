@@ -1,3 +1,5 @@
+import { extractJson } from './llm.mjs';
+
 // Turn ranked Place Details into an article draft (same JSON shape as content/articles).
 // Facts come from Google Maps only; the language model writes prose around them.
 
@@ -80,20 +82,17 @@ RESEARCH NOTES:
 ${notes || '(none)'}`;
 }
 
-export async function writeProse({ topic, district, scenario, places, researchNotes }, { apiKey, fetchImpl = fetch, model = 'claude-sonnet-5-5' } = {}) {
-  if (!apiKey) return templateProse({ topic, district, scenario, places });
+// llm: { provider, generate(prompt) } from ./llm.mjs, or null for template copy.
+// One retry on unparseable JSON; anything else fails the run loudly.
+export async function writeProse({ topic, district, scenario, places, researchNotes }, { llm } = {}) {
+  if (!llm) return templateProse({ topic, district, scenario, places });
   const prompt = buildPrompt({ district, scenario, places, researchNotes });
-
-  const res = await fetchImpl('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model, max_tokens: 4000, messages: [{ role: 'user', content: prompt }] }),
-  });
-  if (!res.ok) throw new Error(`Claude API ${res.status}: ${(await res.text()).slice(0, 300)}`);
-  const data = await res.json();
-  const text = data.content?.find((c) => c.type === 'text')?.text ?? '';
-  const json = text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
-  return JSON.parse(json);
+  try {
+    return extractJson(await llm.generate(prompt));
+  } catch (err) {
+    if (!(err instanceof SyntaxError) && !/no JSON object/.test(err.message)) throw err;
+    return extractJson(await llm.generate(`${prompt}\n\nYour previous reply was not valid JSON. Reply with the JSON object only.`));
+  }
 }
 
 function templateProse({ topic, district, scenario, places }) {
