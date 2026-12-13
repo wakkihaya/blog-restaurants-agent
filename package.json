@@ -9,8 +9,8 @@
     "build": "node src/build.mjs",
     "serve": "node src/serve.mjs",
     "dev": "node src/build.mjs && node src/serve.mjs",
-    "pipeline": "node pipeline/run.mjs",
-    "pipeline:dry": "node pipeline/run.mjs --dry-run",
+    "pipeline": "node --env-file-if-exists=.env pipeline/run.mjs",
+    "pipeline:dry": "node --env-file-if-exists=.env pipeline/run.mjs --dry-run",
     "test": "node --test --experimental-test-coverage tests/*.test.mjs"
   }
 }
