@@ -68,7 +68,7 @@ curl -H "Authorization: Bearer $CRON_SECRET" https://<your-domain>/api/cron/pipe
 | `GITHUB_TOKEN` | yes | Fine-grained PAT for this repo only: **Contents** and **Pull requests** read/write |
 | `GOOGLE_MAPS_API_KEY` | yes | Key with **Places API (New)** and **Maps Experience agent tools** enabled |
 | `GEMINI_API_KEY` *or* `ANTHROPIC_API_KEY` | for real prose | Gemini is used if its key is set. Without either, drafts have `[DRAFT]` placeholders |
-| `GEMINI_MODEL` / `ANTHROPIC_MODEL` | no | Model override (defaults: `gemini-2.5-flash`, `claude-sonnet-5-5`) |
+| `GEMINI_MODEL` / `ANTHROPIC_MODEL` | no | Model override (defaults: `gemini-flash-latest`, `claude-sonnet-5-5`) |
 | `LLM_PROVIDER` | no | `gemini` or `anthropic`, to force one when both keys are set |
 | `GITHUB_REPO` | no | `owner/name`; defaults to Vercel's linked repo |
 | `MAPS_TOOLS_API_KEY` | no | Separate key for the MCP (defaults to the Maps key) |

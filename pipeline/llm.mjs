@@ -6,7 +6,7 @@
 //
 // Returns null when no key is configured, so callers can fall back to template copy.
 
-export const DEFAULT_MODELS = { gemini: 'gemini-2.5-flash', anthropic: 'claude-sonnet-5-5' };
+export const DEFAULT_MODELS = { gemini: 'gemini-flash-latest', anthropic: 'claude-sonnet-5-5' };
 
 export class LlmError extends Error {
   constructor(message, status) { super(message); this.name = 'LlmError'; this.status = status; }
