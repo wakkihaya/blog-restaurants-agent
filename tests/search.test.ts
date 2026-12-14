@@ -57,8 +57,12 @@ test('build emits home finder, guides finder, city pages, cities index and searc
   const idx = JSON.parse(await read('search-index.json')) as { guides: unknown[] };
   assert.equal(idx.guides.length, 3);
   const map = await read('sitemap.xml');
-  assert.match(map, /\/city\/san-francisco\//);
+  assert.match(map, /\/city\/montreal\//);
   assert.match(map, /\/cities\//);
+  // A hub with no guides yet is built but kept out of the index and the sitemap.
+  assert.match(await read('city/san-francisco/index.html'), /<meta name="robots" content="noindex, follow"/);
+  assert.doesNotMatch(map, /\/city\/san-francisco\//);
+  assert.match(await read('city/montreal/index.html'), /<meta name="robots" content="index, follow/);
   assert.match(await read('robots.txt'), /Disallow: \/api\//);
   await rm(out, { recursive: true, force: true });
 });

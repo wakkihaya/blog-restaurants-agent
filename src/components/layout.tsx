@@ -5,6 +5,7 @@ import { citiesFrom } from '../lib/places.js';
 import { ldJson, type JsonLd } from '../lib/schema.js';
 import { Script } from './ui.js';
 import { gtmHeadScript, gtmNoscriptSrc } from '../lib/analytics.js';
+import { metaDescription, pageTitle, socialImage } from '../lib/seo.js';
 
 const FONTS = 'https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=JetBrains+Mono:wght@400;500&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap';
 
@@ -39,6 +40,8 @@ export interface PageMeta {
   published?: string;
   modified?: string;
   sample?: boolean;
+  /** Thin pages (e.g. a hub with no guides yet): kept out of the index and the sitemap. */
+  noindex?: boolean;
   jsonLd?: JsonLd;
 }
 
@@ -51,23 +54,26 @@ interface LayoutProps {
 
 function Head({ site, page }: { site: SiteConfig; page: PageMeta }) {
   const canonical = new URL(page.path, site.url).href;
-  const title = page.path === '/' ? `${site.name} — ${site.tagline}` : `${page.title} | ${site.name}`;
+  const title = pageTitle(site, page.path, page.title);
+  const description = metaDescription(page.description);
+  const share = socialImage(site, page.image);
   return (
     <head>
       <meta charSet="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       {site.gtmId && <Script code={gtmHeadScript(site.gtmId)} />}
       <title>{title}</title>
-      <meta name="description" content={page.description} />
+      <meta name="description" content={description} />
       <link rel="canonical" href={canonical} />
-      <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+      <meta name="robots" content={page.noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1'} />
       <meta property="og:site_name" content={site.name} />
       <meta property="og:type" content={page.ogType ?? 'website'} />
       <meta property="og:title" content={page.title} />
-      <meta property="og:description" content={page.description} />
+      <meta property="og:description" content={description} />
       <meta property="og:url" content={canonical} />
-      {page.image && <meta property="og:image" content={page.image} />}
-      <meta name="twitter:card" content="summary_large_image" />
+      <meta property="og:image" content={share.url} />
+      <meta property="og:image:alt" content={page.title} />
+      <meta name="twitter:card" content={share.large ? 'summary_large_image' : 'summary'} />
       {page.published && <meta property="article:published_time" content={page.published} />}
       {page.modified && <meta property="article:modified_time" content={page.modified} />}
       <meta name="theme-color" content="#B5854B" />

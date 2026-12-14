@@ -2,12 +2,12 @@
 import type { BuiltArticle, SiteConfig, Taxonomy } from '../types/content.js';
 import { esc } from '../lib/util.js';
 
-export interface PageEntry { path: string; lastmod: string }
+export interface PageEntry { path: string; lastmod: string; noindex?: boolean }
 
 const abs = (site: SiteConfig, path: string): string => new URL(path, site.url).href;
 
 export function sitemap(site: SiteConfig, pages: PageEntry[]): string {
-  const urls = pages.map((p) => `  <url><loc>${abs(site, p.path)}</loc><lastmod>${p.lastmod}</lastmod></url>`).join('\n');
+  const urls = pages.filter((p) => !p.noindex).map((p) => `  <url><loc>${abs(site, p.path)}</loc><lastmod>${p.lastmod}</lastmod></url>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 

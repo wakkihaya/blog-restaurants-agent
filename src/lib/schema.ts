@@ -4,9 +4,9 @@
 // or reviews that were collected on another site. Google Maps ratings are therefore
 // shown visibly on the page but are deliberately NOT emitted as aggregateRating/review.
 import type { BuiltArticle, District, Place, Scenario, SiteConfig } from '../types/content.js';
+import { articleCrumbs, type Crumb } from './seo.js';
 
 export type JsonLd = Record<string, unknown>;
-interface Crumb { name: string; path: string }
 
 const abs = (site: SiteConfig, path: string): string => new URL(path, site.url).href;
 
@@ -101,16 +101,14 @@ export function articleLd(site: SiteConfig, article: BuiltArticle, { district, s
         '@id': `${url}#faq`,
         mainEntity: article.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
       },
-      breadcrumbLd(site, [
-        { name: 'Home', path: '/' },
-        { name: `${district.name}, ${district.city}`, path: `/district/${district.slug}/` },
-        { name: article.title, path },
-      ]),
+      breadcrumbLd(site, articleCrumbs(district, article.title, path)),
     ],
   };
 }
 
-export function collectionLd(site: SiteConfig, { name, description, path, articles }: { name: string; description: string; path: string; articles: Pick<BuiltArticle, 'title' | 'slug'>[] }): JsonLd {
+interface CollectionInput { name: string; description: string; path: string; articles: Pick<BuiltArticle, 'title' | 'slug'>[]; crumbs?: Crumb[] }
+
+export function collectionLd(site: SiteConfig, { name, description, path, articles, crumbs }: CollectionInput): JsonLd {
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -121,7 +119,7 @@ export function collectionLd(site: SiteConfig, { name, description, path, articl
         url: abs(site, path),
         hasPart: articles.map((a) => ({ '@type': 'Article', headline: a.title, url: abs(site, `/guides/${a.slug}/`) })),
       },
-      breadcrumbLd(site, [{ name: 'Home', path: '/' }, { name, path }]),
+      breadcrumbLd(site, crumbs ?? [{ name: 'Home', path: '/' }, { name, path }]),
     ],
   };
 }
