@@ -35,6 +35,36 @@ export function photoSigner(secret: string | undefined): PhotoSigner | null {
   };
 }
 
+/** Asks Google for a short-lived photo URL. Stored photo names expire; on a miss, the place is looked up again. */
+export function photoResolver(key: string, fetchImpl: typeof fetch = fetch) {
+  const headers = { 'X-Goog-Api-Key': key };
+  const media = async (photoName: string, width: number): Promise<string | null> => {
+    const res = await fetchImpl(`${BASE}/${photoName}/media?maxWidthPx=${width}&skipHttpRedirect=true`, { headers });
+    if (!res.ok) return null;
+    const uri = ((await res.json()) as { photoUri?: unknown }).photoUri;
+    return typeof uri === 'string' && uri.startsWith('https://') ? uri : null;
+  };
+  const freshName = async (place: string): Promise<string | null> => {
+    const res = await fetchImpl(`${BASE}/places/${place}`, { headers: { ...headers, 'X-Goog-FieldMask': 'photos' } });
+    if (!res.ok) return null;
+    const first = ((await res.json()) as { photos?: { name?: unknown }[] }).photos?.[0]?.name;
+    return typeof first === 'string' && PHOTO_NAME.test(first) ? first : null;
+  };
+  return async (place: string, name: string, width: number): Promise<string | null> => {
+    if (!PLACE_ID.test(place) || (name && !PHOTO_NAME.test(name))) return null;
+    const uri = name ? await media(name, width) : null;
+    if (uri) return uri;
+    const fresh = await freshName(place);
+    return fresh ? media(fresh, width) : null;
+  };
+}
+
+/** HMAC over a label and fields; 16 hex chars. Shared by the photo and share-card routes. */
+export const signFields = (secret: string, label: string, fields: readonly string[]): string =>
+  createHmac('sha256', `${label}:${secret}`).update(fields.join('\n')).digest('hex').slice(0, 16);
+
+export const sameSig = (a: string, b: string): boolean => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+
 export interface PhotoHandlerOptions { env?: Env; fetchImpl?: typeof fetch }
 
 const redirect = (location: string, cache: string): Response =>
@@ -55,23 +85,9 @@ export function createPhotoHandler({ env = process.env, fetchImpl = fetch }: Pho
     }
     if (!timingSafeEqual(Buffer.from(sig), Buffer.from(sign(secret, place, name, width)))) return new Response('forbidden', { status: 403 });
 
-    const headers = { 'X-Goog-Api-Key': key };
-    const media = async (photoName: string): Promise<string | null> => {
-      const res = await fetchImpl(`${BASE}/${photoName}/media?maxWidthPx=${width}&skipHttpRedirect=true`, { headers });
-      if (!res.ok) return null;
-      const uri = ((await res.json()) as { photoUri?: unknown }).photoUri;
-      return typeof uri === 'string' && uri.startsWith('https://') ? uri : null;
-    };
-    const freshName = async (): Promise<string | null> => {
-      const res = await fetchImpl(`${BASE}/places/${place}`, { headers: { ...headers, 'X-Goog-FieldMask': 'photos' } });
-      if (!res.ok) return null;
-      const first = ((await res.json()) as { photos?: { name?: unknown }[] }).photos?.[0]?.name;
-      return typeof first === 'string' && PHOTO_NAME.test(first) ? first : null;
-    };
+    const resolve = photoResolver(key, fetchImpl);
     try {
-      // Stored photo names expire; on a miss, look the place up again.
-      let uri = name ? await media(name) : null;
-      if (!uri) { const fresh = await freshName(); uri = fresh ? await media(fresh) : null; }
+      const uri = await resolve(place, name, width);
       return uri ? redirect(uri, DAY) : redirect(PHOTO_FALLBACK, BRIEF);
     } catch (err) {
       console.warn(`[photo] ${place}: ${err instanceof Error ? err.message : String(err)}`);

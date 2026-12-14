@@ -28,6 +28,7 @@ const withImages = (signer: PhotoSigner | null) => (a: Article): BuiltArticle =>
     heroImageUrl: signer.src(hero, 1200)!,
     heroSrc: signer.src(hero, 800)!,
     ...(hero.photoAuthor ? { heroCredit: hero.photoAuthor } : {}),
+    heroPlace: { googlePlaceId: hero.googlePlaceId!, ...(hero.photoName ? { photoName: hero.photoName } : {}) },
   };
 };
 
