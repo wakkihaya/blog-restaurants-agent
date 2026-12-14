@@ -62,9 +62,13 @@ export function toArticlePlace({ place, discovery, score, hits }: RankedEntry, {
       text: r.text?.text ?? r.originalText?.text ?? '',
     })),
     image: `${slugify(name)}-photo`,
-    photoName: place.photos?.[0]?.name, // fetch via /v1/{photoName}/media at render time; don't cache long-term
+    photoName: place.photos?.[0]?.name, // served through /api/photo; the route refreshes it when it expires
+    photoAuthor: photoCredit(place.photos?.[0]?.authorAttributions?.[0]),
   };
 }
+
+const photoCredit = (a?: { displayName?: string; uri?: string }): { name: string; uri?: string } | undefined =>
+  a?.displayName ? { name: a.displayName.slice(0, 80), ...(a.uri?.startsWith('https://') ? { uri: a.uri } : {}) } : undefined;
 
 /** The slice of a draft place the prompt needs. */
 export type PromptPlace = Partial<Omit<DraftPlace, 'reviews'>> & Pick<DraftPlace, 'id' | 'googlePlaceId' | 'name'> & { reviews: readonly { text: string }[] };

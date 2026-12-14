@@ -16,6 +16,10 @@ import { articlesInCity, citiesFrom, searchIndex } from './lib/places.js';
 import { articleLd, collectionLd, websiteLd } from './lib/schema.js';
 import { cityCrumbs, districtCrumbs, hubDescription, scenarioCrumbs } from './lib/seo.js';
 import { ctxFor } from './components/ui.js';
+import { photoSigner } from '../pipeline/photo.js';
+
+/** Shown when Google can't return a place photo: a plain warm card, no stock image. */
+const PHOTO_FALLBACK_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><rect width="800" height="600" fill="#EDE4D6"/><circle cx="400" cy="290" r="70" fill="none" stroke="#C9B9A2" stroke-width="10"/><path d="M370 260v60M430 260v60M400 250v80" stroke="#C9B9A2" stroke-width="10" stroke-linecap="round"/></svg>';
 import { loadBlobArticles, loadPlannedDistricts, prepareArticles, relatedFor, withDistricts, type BlobOptions } from './build/articles.js';
 import { llmsFull, llmsTxt, robots, rss, sitemap, type PageEntry } from './build/feeds.js';
 import { LOGO_SVG, WEB_MANIFEST, renderFaviconIco, renderIconPng } from './build/favicon.js';
@@ -98,6 +102,7 @@ async function writeAssets(outDir: string, site: SiteConfig): Promise<void> {
   await Promise.all([
     writeFile(join(outDir, 'assets/site.css'), css),
     writeFile(join(outDir, 'assets/logo.svg'), LOGO_SVG),
+    writeFile(join(outDir, 'assets/photo-fallback.svg'), PHOTO_FALLBACK_SVG),
     writeFile(join(outDir, 'favicon.svg'), LOGO_SVG),
     writeFile(join(outDir, 'favicon.ico'), renderFaviconIco()),
     writeFile(join(outDir, 'apple-touch-icon.png'), renderIconPng(180, { fullBleed: true })),
@@ -118,7 +123,7 @@ export async function build({ outDir = join(ROOT, 'dist'), blob }: { outDir?: st
   const remote = await loadBlobArticles(withDistricts(base, planned), blob);
   const taxonomy = withDistricts(base, planned, remote);
   // Every guide is bylined by the site desk (also renames older Blob guides).
-  const articles = prepareArticles(remote).map((a) => ({ ...a, author: site.author.name }));
+  const articles = prepareArticles(remote, photoSigner((blob?.env ?? process.env).CRON_SECRET)).map((a) => ({ ...a, author: site.author.name }));
   const done = new Set(articles.map(topicKey));
   const upcoming = queue.filter((t) => !done.has(topicKey(t))).slice(0, 3);
   const ctx: Ctx = { site, taxonomy, articles, outDir, pages: [], latest: newest(articles, new Date().toISOString().slice(0, 10)) };

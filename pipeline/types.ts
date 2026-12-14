@@ -54,7 +54,7 @@ export interface PlaceDetails {
   businessStatus?: string;
   regularOpeningHours?: { periods?: OpeningPeriod[]; weekdayDescriptions?: string[] };
   reviews?: GoogleReview[];
-  photos?: { name?: string }[];
+  photos?: { name?: string; authorAttributions?: { displayName?: string; uri?: string }[] }[];
   [attribute: string]: unknown;
 }
 
@@ -190,7 +190,11 @@ export interface DraftPlace {
   reviews: DraftReview[];
   image: string;
   photoName?: string;
+  /** Google requires the photographer's name next to the photo. */
+  photoAuthor?: PhotoCredit;
 }
+
+export interface PhotoCredit { name: string; uri?: string }
 
 export interface ProsePlace {
   whyItFits: string[];

@@ -4,6 +4,7 @@ import { validateArticle } from '../lib/validate.js';
 import { img } from '../lib/util.js';
 import { hasBlobCredentials, planDocFromEnv, storeFromEnv, type JsonDoc } from '../../pipeline/store.js';
 import { parsePlan } from '../../pipeline/plan.js';
+import type { PhotoSigner } from '../../pipeline/photo.js';
 
 interface BlobSource { load(state: 'published'): Promise<unknown[]> }
 
@@ -14,7 +15,21 @@ export interface BlobOptions {
   log?: (message: string) => void;
 }
 
-const withImage = (a: Article): BuiltArticle => ({ ...a, heroImageUrl: img(a.heroImage, 1200, 630) });
+/** Real place photos when the build can sign photo URLs; the hero is the top place with a photo. */
+const withImages = (signer: PhotoSigner | null) => (a: Article): BuiltArticle => {
+  const places = a.places.map((p) => {
+    const photoSrc = signer?.src(p, 800);
+    return photoSrc ? { ...p, photoSrc } : p;
+  });
+  const hero = signer ? a.places.find((p) => signer.src(p, 800)) : undefined;
+  if (!hero || !signer) return { ...a, places, heroImageUrl: img(a.heroImage, 1200, 630), heroSrc: img(a.heroImage, 900, 720) };
+  return {
+    ...a, places,
+    heroImageUrl: signer.src(hero, 1200)!,
+    heroSrc: signer.src(hero, 800)!,
+    ...(hero.photoAuthor ? { heroCredit: hero.photoAuthor } : {}),
+  };
+};
 
 /** Articles the cron published to Blob. A bad one is skipped, never fatal, so a pipeline mistake can't take the site down. */
 export async function loadBlobArticles(taxonomy: Taxonomy, { env = process.env, makeStore = storeFromEnv, log = console.warn }: BlobOptions = {}): Promise<Article[]> {
@@ -48,9 +63,9 @@ export function withDistricts(taxonomy: Taxonomy, planned: readonly District[], 
 }
 
 /** One entry per slug (the later copy wins), with image URLs, newest first. */
-export function prepareArticles(articles: readonly Article[]): BuiltArticle[] {
+export function prepareArticles(articles: readonly Article[], signer: PhotoSigner | null = null): BuiltArticle[] {
   const bySlug = new Map(articles.map((a) => [a.slug, a] as const));
-  return [...bySlug.values()].map(withImage).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  return [...bySlug.values()].map(withImages(signer)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
 /** Other guides in the same city: same neighbourhood first, then same situation, then newest. */

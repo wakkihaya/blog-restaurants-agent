@@ -10,6 +10,7 @@
     }
   },
   "redirects": [
+    { "source": "/((?!api/).*)", "has": [{ "type": "host", "value": "blog-restaurants-agent-six.vercel.app" }], "destination": "https://localeatery.food/$1", "permanent": true },
     { "source": "/about", "destination": "/", "permanent": true },
     { "source": "/about/", "destination": "/", "permanent": true }
   ],

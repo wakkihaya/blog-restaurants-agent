@@ -49,4 +49,4 @@ export interface SocialImage { url: string; large: boolean }
 
 /** Page image for link previews; pages without one fall back to the square brand icon. */
 export const socialImage = (site: SiteConfig, image: string | undefined): SocialImage =>
-  image ? { url: image, large: true } : { url: new URL('/icon-512.png', site.url).href, large: false };
+  image ? { url: new URL(image, site.url).href, large: true } : { url: new URL('/icon-512.png', site.url).href, large: false };

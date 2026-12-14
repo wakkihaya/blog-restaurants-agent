@@ -70,7 +70,7 @@ export function articleLd(site: SiteConfig, article: BuiltArticle, { district, s
         '@id': `${url}#article`,
         headline: article.title,
         description: article.description,
-        image: [article.heroImageUrl],
+        image: [new URL(article.heroImageUrl, site.url).href],
         datePublished: article.publishedAt,
         dateModified: article.updatedAt,
         inLanguage: site.locale,

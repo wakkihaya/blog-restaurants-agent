@@ -58,6 +58,12 @@ export interface Place {
   bestFor: string;
   image?: string;
   imageAlt?: string;
+  /** Google Place ID and photo reference, stored by the pipeline; served through /api/photo. */
+  googlePlaceId?: string;
+  photoName?: string;
+  photoAuthor?: { name: string; uri?: string };
+  /** Resolved at build time. */
+  photoSrc?: string;
   caption?: string;
   retrievedAt?: string;
   reviews: Review[];
@@ -110,7 +116,13 @@ export interface Article {
 
 /** An article ready to render: hero image URL resolved. */
 export interface BuiltArticle extends Article {
+  /** 1200px, for share cards and structured data. */
   heroImageUrl: string;
+  /** 800px, for the hero and cards. */
+  heroSrc: string;
+  /** Photographer credit when the hero is a real place photo. */
+  heroCredit?: { name: string; uri?: string };
+  places: Place[];
 }
 
 export interface SiteConfig {

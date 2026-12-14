@@ -18,7 +18,7 @@ for (const a of articles) {
   test(`${a.slug} JSON-LD has Article, ItemList, FAQPage, BreadcrumbList and no third-party ratings`, () => {
     const district = taxonomy.districts.find((d) => d.slug === a.district)!;
     const scenario = taxonomy.scenarios.find((s) => s.slug === a.scenario)!;
-    const ld = articleLd(site, { ...a, heroImageUrl: 'https://x/y.jpg' }, { district, scenario, path: `/guides/${a.slug}/` });
+    const ld = articleLd(site, { ...a, heroImageUrl: 'https://x/y.jpg', heroSrc: 'https://x/y.jpg' }, { district, scenario, path: `/guides/${a.slug}/` });
     const types = (ld['@graph'] as { '@type': string }[]).map((n) => n['@type']);
     for (const t of ['Article', 'ItemList', 'FAQPage', 'BreadcrumbList']) assert.ok(types.includes(t), t);
     const json = JSON.stringify(ld);
@@ -61,4 +61,24 @@ test('related guides come only from the same city, same neighbourhood first', ()
   assert.deepEqual(relatedFor(mileEnd, all, montreal).map((a) => a.slug), ['same-hood', 'same-city-other-hood']);
   // A city with a single guide shows no related section at all.
   assert.deepEqual(relatedFor(mileEnd, [mileEnd, g('other-city', 'kitsilano')], taxonomy), []);
+});
+
+test('with a photo signer, guides use real place photos; without one, placeholders', async () => {
+  const { photoSigner } = await import('../pipeline/photo.js');
+  const [base] = articles;
+  const withRefs: Article = {
+    ...base,
+    places: base.places.map((p, i) => i === 0 ? p : { ...p, googlePlaceId: `ChIJplace${i}abcdef`, photoName: `places/ChIJplace${i}abcdef/photos/PHOTO${i}abcdefghij`, photoAuthor: { name: `Ana ${i}`, uri: 'https://maps.google.com/contrib/1' } }),
+  };
+  const [built] = prepareArticles([withRefs], photoSigner('s'));
+  assert.equal(built.places[0].photoSrc, undefined, 'no place id: placeholder');
+  assert.match(built.places[1].photoSrc!, /^\/api\/photo\?p=ChIJplace1abcdef&.*w=800/);
+  assert.match(built.heroSrc, /p=ChIJplace1abcdef.*w=800/, 'hero is the first place with a photo');
+  assert.match(built.heroImageUrl, /w=1200/);
+  assert.deepEqual(built.heroCredit, { name: 'Ana 1', uri: 'https://maps.google.com/contrib/1' });
+  const ld = articleLd(site, built, { district: taxonomy.districts.find((d) => d.slug === built.district)!, scenario: taxonomy.scenarios.find((s) => s.slug === built.scenario)!, path: '/x/' });
+  assert.ok(JSON.stringify(ld).includes(`${site.url}/api/photo?`), 'structured data image is absolute');
+  const [plain] = prepareArticles([withRefs], null);
+  assert.match(plain.heroSrc, /picsum/);
+  assert.equal(plain.places[1].photoSrc, undefined);
 });
