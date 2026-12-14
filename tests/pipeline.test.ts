@@ -70,3 +70,17 @@ test('nextTopic skips published and pending topics', () => {
   assert.deepEqual(nextTopic(q, new Set(['a:x'])), q[1]);
   assert.equal(nextTopic(q, new Set(['a:x', 'b:y'])), undefined);
 });
+
+test('every queued topic has taxonomy, scenario signals and district bounds', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const topics = JSON.parse(await readFile(new URL('../pipeline/topics.json', import.meta.url), 'utf8')) as {
+    queue: { district: string; scenario: string }[]; scenarioSignals: Record<string, unknown>; districtBounds: Record<string, unknown>;
+  };
+  const taxonomy = JSON.parse(await readFile(new URL('../content/taxonomy.json', import.meta.url), 'utf8')) as {
+    districts: { slug: string }[]; scenarios: { slug: string }[];
+  };
+  const missing = topics.queue.filter((t) =>
+    !topics.scenarioSignals[t.scenario] || !topics.districtBounds[t.district] ||
+    !taxonomy.districts.some((d) => d.slug === t.district) || !taxonomy.scenarios.some((s) => s.slug === t.scenario));
+  assert.deepEqual(missing, []);
+});

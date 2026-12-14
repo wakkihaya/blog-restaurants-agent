@@ -180,6 +180,41 @@
         "no plugs",
         "laptops not allowed"
       ]
+    },
+    "first-date": {
+      "mcpQueries": [
+        "romantic but relaxed restaurants in {district}, {city} for a first date",
+        "wine bars or cocktail bars in {district}, {city} that are good for a date and quiet enough to talk",
+        "intimate small restaurants in {district}, {city} with dim lighting and a cozy atmosphere"
+      ],
+      "includedTypes": [
+        "restaurant",
+        "wine_bar",
+        "bar",
+        "cocktail_bar"
+      ],
+      "queries": [
+        "date night restaurant",
+        "romantic wine bar",
+        "intimate cocktail bar"
+      ],
+      "attributes": {},
+      "keywords": [
+        "date",
+        "date night",
+        "romantic",
+        "intimate",
+        "cozy",
+        "candle",
+        "quiet",
+        "conversation"
+      ],
+      "negativeKeywords": [
+        "too loud",
+        "couldn't hear",
+        "rowdy",
+        "sports bar"
+      ]
     }
   },
   "queue": [
