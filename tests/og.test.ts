@@ -80,3 +80,14 @@ test('with a secret, every page shares a designed card on the site domain', asyn
     await rm(out, { recursive: true, force: true });
   }
 });
+
+test('if drawing the card fails, the route falls back to the plain photo', async () => {
+  const handler = createOgHandler({
+    env: { CRON_SECRET: 'secret', GOOGLE_MAPS_API_KEY: 'k' },
+    fetchImpl: async () => Response.json({ photoUri: 'https://lh3.googleusercontent.com/p' }),
+    render: async () => { throw new Error('wasm missing'); },
+  });
+  const res = await handler(req(signer.src(spec)));
+  assert.equal(res.status, 302);
+  assert.equal(res.headers.get('location'), 'https://lh3.googleusercontent.com/p');
+});

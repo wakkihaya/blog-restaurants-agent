@@ -65,7 +65,14 @@ export function createOgHandler({ env = process.env, fetchImpl = fetch, render =
       catch (err) { console.warn(`[og] photo for ${spec.place}: ${err instanceof Error ? err.message : String(err)}`); }
     }
     const host = new URL(env.SITE_URL ?? 'https://localeatery.food').host;
-    const res = await render({ title: fields[0], eyebrow: fields[1], chip: fields[2] || undefined, photo, domain: host });
+    let res: Response;
+    try {
+      res = await render({ title: fields[0], eyebrow: fields[1], chip: fields[2] || undefined, photo, domain: host });
+    } catch (err) {
+      // Never a broken preview: fall back to the plain photo, or the site icon.
+      console.error(`[og] render failed: ${err instanceof Error ? err.message : String(err)}`);
+      return new Response(null, { status: 302, headers: { location: photo ?? '/icon-512.png', 'cache-control': 'public, max-age=60, s-maxage=300' } });
+    }
     const headers = new Headers(res.headers);
     // A card without its photo is cached briefly so the photo appears once Google answers again.
     headers.set('cache-control', photo || !spec.place ? 'public, max-age=3600, s-maxage=86400' : 'public, max-age=300, s-maxage=600');
