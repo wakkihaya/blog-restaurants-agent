@@ -48,11 +48,17 @@ test('build merges Blob-published articles and skips invalid ones', async () => 
   assert.ok(merged[0].heroImageUrl);
 });
 
-test('related guides prefer the same neighbourhood, then the same situation', () => {
-  const built = prepareArticles(articles);
-  const [first] = built;
-  const twin = { ...first, slug: 'twin', scenario: 'late-night' };
-  const related = relatedFor(first, [...built, twin]);
-  assert.equal(related[0].slug, 'twin');
-  assert.ok(!related.some((a) => a.slug === first.slug));
+test('related guides come only from the same city, same neighbourhood first', () => {
+  const [mileEnd] = prepareArticles(articles.filter((a) => a.district === 'mile-end'));
+  const g = (slug: string, district: string, scenario = 'late-night') => ({ ...mileEnd, slug, district, scenario });
+  const all = [
+    mileEnd,
+    g('other-city', 'kitsilano'),                 // Vancouver: never shown on a Montréal guide
+    g('same-city-other-hood', 'plateau', 'rainy-day'),
+    g('same-hood', 'mile-end'),
+  ];
+  const montreal = { ...taxonomy, districts: [...taxonomy.districts, { ...taxonomy.districts.find((d) => d.slug === 'mile-end')!, slug: 'plateau', name: 'Plateau' }] };
+  assert.deepEqual(relatedFor(mileEnd, all, montreal).map((a) => a.slug), ['same-hood', 'same-city-other-hood']);
+  // A city with a single guide shows no related section at all.
+  assert.deepEqual(relatedFor(mileEnd, [mileEnd, g('other-city', 'kitsilano')], taxonomy), []);
 });

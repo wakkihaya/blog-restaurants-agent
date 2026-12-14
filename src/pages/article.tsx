@@ -149,7 +149,7 @@ export function ArticlePage({ article, taxonomy, related }: ArticlePageProps) {
       {related.length > 0 && (
         <section class="related torn-top section--torn" aria-labelledby="related-h">
           <div class="wrap">
-            <SectionHead eyebrow="Keep exploring" title="More situational guides" id="related-h" />
+            <SectionHead eyebrow="Keep exploring" title={`More guides in ${district.city}`} id="related-h" />
             <div class="feature-grid">{related.map((a, i) => <ArticleCard key={a.slug} article={a} ctx={ctxFor(a, taxonomy)} i={i} />)}</div>
           </div>
         </section>
