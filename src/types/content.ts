@@ -119,6 +119,8 @@ export interface SiteConfig {
   description: string;
   url: string;
   locale: string;
+  /** Google Tag Manager container ID (GTM-XXXXXXX); omit to load no tag. */
+  gtmId?: string;
   author: { name: string; url: string };
   publisher: { name: string; logo: string };
 }

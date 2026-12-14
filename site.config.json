@@ -4,6 +4,7 @@
   "description": "Hyper-local restaurant and cafe guides for a single district and a single situation — rainy afternoons, dinners with your dog, eating alone — ranked from Google Maps ratings and reviews.",
   "url": "https://cornertable.example.com",
   "locale": "en",
+  "gtmId": "GTM-MTPKDMQX",
   "author": { "name": "Corner Table Desk", "url": "/about/" },
   "publisher": { "name": "Corner Table", "logo": "/assets/logo.svg" }
 }

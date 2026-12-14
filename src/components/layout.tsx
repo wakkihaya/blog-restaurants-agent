@@ -4,6 +4,7 @@ import type { SiteConfig, Taxonomy } from '../types/content.js';
 import { citiesFrom } from '../lib/places.js';
 import { ldJson, type JsonLd } from '../lib/schema.js';
 import { Script } from './ui.js';
+import { gtmHeadScript, gtmNoscriptSrc } from '../lib/analytics.js';
 
 const FONTS = 'https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=JetBrains+Mono:wght@400;500&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap';
 
@@ -55,6 +56,7 @@ function Head({ site, page }: { site: SiteConfig; page: PageMeta }) {
     <head>
       <meta charSet="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
+      {site.gtmId && <Script code={gtmHeadScript(site.gtmId)} />}
       <title>{title}</title>
       <meta name="description" content={page.description} />
       <link rel="canonical" href={canonical} />
@@ -116,6 +118,11 @@ export function Layout({ site, page, taxonomy, children }: LayoutProps) {
     <html lang={site.locale}>
       <Head site={site} page={page} />
       <body>
+        {site.gtmId && (
+          <noscript>
+            <iframe src={gtmNoscriptSrc(site.gtmId)} height="0" width="0" style="display:none;visibility:hidden" title="Google Tag Manager" />
+          </noscript>
+        )}
         <a class="skip-link" href="#main">Skip to content</a>
         {page.sample && <div class="sample-banner">Sample article — venues and reviews are placeholder data until the Google Maps pipeline runs.</div>}
         <header class="site-header">
