@@ -51,6 +51,8 @@ test('build emits home finder, guides finder, city pages, cities index and searc
     assert.match(await read(`city/${city}/index.html`), /by neighbourhood/);
   }
   assert.match(await read('cities/index.html'), /Cities and neighbourhoods/);
+  const guide = await read('guides/mile-end-rainy-day-cafes/index.html');
+  assert.doesNotMatch(guide, /How did we choose|places scanned on Google Maps/);
   assert.match(await read('assets/site.css'), /\.city-card/); // SCSS compiled
   const idx = JSON.parse(await read('search-index.json')) as { guides: unknown[] };
   assert.equal(idx.guides.length, 3);

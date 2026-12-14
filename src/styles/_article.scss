@@ -33,13 +33,6 @@
 .prose h2:first-child { margin-top: 0; }
 .prose .lead::first-letter { float: left; font-size: 4.2rem; line-height: 0.85; padding: 0.35rem 0.6rem 0 0; color: var(--red); font-weight: 700; }
 
-.method { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin: 1.75rem 0 1rem; }
-.method__stat { background: var(--torn); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 1rem; }
-.method__stat strong { display: block; font-size: 1.6rem; color: var(--charcoal); line-height: 1.1; }
-.method__stat span { font-size: 0.78rem; color: var(--muted); }
-.signal-list { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: 0.45rem; }
-.signal-list li { display: flex; gap: 0.6rem; align-items: baseline; font-size: 0.95rem; }
-.signal-list .icon { color: var(--green); }
 
 /* Place entries */
 .place { position: relative; margin: 4.5rem 0; scroll-margin-top: 5.5rem; }

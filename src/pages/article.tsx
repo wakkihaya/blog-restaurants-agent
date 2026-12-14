@@ -1,5 +1,5 @@
-// A single guide: quick answer, method, ranked places with Google Maps facts, comparison, FAQ.
-import type { BuiltArticle, Methodology, Place, Review, Taxonomy } from '../types/content.js';
+// A single guide: quick answer, ranked places with Google Maps facts, comparison, FAQ.
+import type { BuiltArticle, Place, Review, Taxonomy } from '../types/content.js';
 import { compactNumber, formatDate, img, mapsSearchUrl, tilt } from '../lib/util.js';
 import { ArticleCard, Breadcrumbs, Icon, MiniMap, ScenarioChip, SectionHead, Stars, ctxFor } from '../components/ui.js';
 
@@ -84,22 +84,6 @@ function CompareTable({ places }: { places: Place[] }) {
   );
 }
 
-function Method({ m, count }: { m: Methodology; count: number }) {
-  return (
-    <>
-      <h2 id="method">How did we choose these {count} places?</h2>
-      <p>{m.summary}</p>
-      <div class="method">
-        <div class="method__stat"><strong>{m.placesScanned}</strong><span>places scanned on Google Maps</span></div>
-        <div class="method__stat"><strong>{m.reviewsRead.toLocaleString('en')}</strong><span>reviews analysed</span></div>
-        <div class="method__stat"><strong>{m.minRating}+</strong><span>minimum rating</span></div>
-        <div class="method__stat"><strong>{m.minReviews}+</strong><span>minimum reviews</span></div>
-      </div>
-      <ul class="signal-list">{m.signals.map((s) => <li key={s}><Icon name="check" /> {s}</li>)}</ul>
-    </>
-  );
-}
-
 function Hero({ article, taxonomy }: { article: BuiltArticle; taxonomy: Taxonomy }) {
   const { scenario, district } = ctxFor(article, taxonomy);
   return (
@@ -152,7 +136,6 @@ export function ArticlePage({ article, taxonomy, related }: ArticlePageProps) {
         <div class="wrap layout">
           <div class="prose">
             {article.intro.map((para, i) => <p key={i} class={i === 0 ? 'lead' : undefined}>{para}</p>)}
-            <Method m={article.methodology} count={article.places.length} />
             {article.places.map((p, i) => <PlaceEntry key={p.id} place={p} i={i} />)}
             <h2 id="compare">How do they compare side by side?</h2>
             <CompareTable places={article.places} />

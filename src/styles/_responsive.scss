@@ -15,7 +15,6 @@
   .feature-grid { grid-template-columns: 1fr; }
   .feature-grid .card, .related .feature-grid .card { grid-column: 1 / -1 !important; margin-top: 0 !important; }
   .reviews, .aside { grid-template-columns: 1fr; }
-  .method { grid-template-columns: 1fr 1fr; }
   .place__rank { font-size: 2.6rem; }
   .answer-box { padding: 1.5rem; }
 }
