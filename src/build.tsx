@@ -11,7 +11,7 @@ import { Layout, type PageMeta } from './components/layout.js';
 import { HomePage } from './pages/home.js';
 import { ArticlePage } from './pages/article.js';
 import { GuidesPage } from './pages/guides.js';
-import { AboutPage, CitiesIndex, CityPage, HubPage } from './pages/hubs.js';
+import { CitiesIndex, CityPage, HubPage } from './pages/hubs.js';
 import { articlesInCity, citiesFrom, searchIndex } from './lib/places.js';
 import { articleLd, collectionLd, websiteLd } from './lib/schema.js';
 import { cityCrumbs, districtCrumbs, hubDescription, scenarioCrumbs } from './lib/seo.js';
@@ -133,8 +133,6 @@ export async function build({ outDir = join(ROOT, 'dist'), blob }: { outDir?: st
     <GuidesPage articles={articles} taxonomy={taxonomy} />, ctx.latest);
   await emit(ctx, { path: '/cities/', title: 'Cities and neighbourhoods', description: `Every city and neighbourhood ${site.name} covers, with restaurant and café guides for specific moments: rainy days, late nights, eating alone and more.`, image: articles[0]?.heroImageUrl },
     <CitiesIndex taxonomy={taxonomy} articles={articles} />, ctx.latest);
-  await emit(ctx, { path: '/about/', title: 'How we pick places', description: `How ${site.name} picks places: Google Maps ratings and review volume, situation-specific signals from reviews, and checks on hours and amenities before a place makes a guide.` },
-    <AboutPage site={site} />, ctx.latest);
   await writeFeeds(ctx);
   return { pages: ctx.pages.length, articles: articles.length, fromBlob: remote.length };
 }

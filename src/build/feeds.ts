@@ -19,12 +19,11 @@ export function llmsTxt(site: SiteConfig, articles: BuiltArticle[], taxonomy: Ta
   const situations = taxonomy.scenarios.map((s) => `- [${s.label}](${abs(site, `/scenario/${s.slug}/`)})`);
   return [
     `# ${site.name}`, '', `> ${site.description}`, '',
-    'Each guide covers one neighbourhood and one situation, ranks places using Google Maps ratings, review volume and situation-specific signals, and starts with a one-paragraph answer.', '',
+    'Each guide covers one neighbourhood and one situation, recommends a handful of places for it, and starts with a one-paragraph answer.', '',
     '## Guides', ...guides, '', '## Situations', ...situations, '', '## Optional',
     `- [Search all guides](${abs(site, '/guides/')})`,
     `- [Cities and neighbourhoods](${abs(site, '/cities/')})`,
     `- [Machine-readable index of guides and places](${abs(site, '/search-index.json')})`,
-    `- [Methodology](${abs(site, '/about/')})`,
     `- [Full text of all guides](${abs(site, '/llms-full.txt')})`, '',
   ].join('\n');
 }

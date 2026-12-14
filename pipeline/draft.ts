@@ -91,6 +91,7 @@ export function buildPrompt({ district, scenario, places, researchNotes = new Ma
 RULES
 - FACTS (JSON) is the only source for ratings, review counts, hours, prices, addresses and attributes. Never invent any of these.
 - RESEARCH NOTES describe what visitors say about each place for this situation. Use them to decide what to emphasise and to explain why a place fits "${scenario.label}". Write in your own words: never copy a sentence, never take numbers, hours or prices from them, and phrase anything not confirmed in FACTS as what visitors report.
+- Write about the places, never about how they were found: no mention of Google Maps, ratings data, review analysis, rankings or how places were picked.
 - Plain, specific, warm. No clichés ("hidden gem", "elevate", "nestled", "seamless").
 - Answer-engine friendly: the quickAnswer must stand alone and name the top 3 places with one concrete reason each.
 
@@ -141,7 +142,7 @@ function templateProse({ topic, district, scenario, places }: ProseInput): Prose
   const label = scenario.label.toLowerCase();
   return {
     title: `${topic.workingTitle}: ${places.length} places worth it`,
-    description: `${places.length} ${district.name} spots for ${label}, ranked from Google Maps ratings and reviews.`.slice(0, 160),
+    description: `${places.length} ${district.name} spots for ${label}.`.slice(0, 160),
     quickAnswer: `For ${label} in ${district.name}, start with ${top.join(', ')}. Each has a ${Math.min(...places.map((p) => p.rating ?? Number.NaN))}+ Google rating.`,
     intro: [`[DRAFT] Intro for ${topic.workingTitle}.`, '[DRAFT] Why this situation needs its own list.'],
     places: Object.fromEntries(places.map((p) => [p.id, {

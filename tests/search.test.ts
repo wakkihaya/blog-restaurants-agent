@@ -54,6 +54,10 @@ test('build emits home finder, guides finder, city pages, cities index and searc
   assert.match(await read('cities/index.html'), /Cities and neighbourhoods/);
   const guide = await read('guides/mile-end-rainy-day-cafes/index.html');
   assert.doesNotMatch(guide, /How did we choose|places scanned on Google Maps/);
+  // No method or data-source copy, no "How we pick" page; a Contact link in the footer.
+  assert.doesNotMatch(guide, /How we pick|\/about\/|Ratings and review excerpts|retrieved \d{4}|ranked from Google Maps|Methodology/);
+  assert.match(guide, /<a class="footer-contact" href="mailto:contact@demind-inc\.com">Contact us<\/a>/);
+  await assert.rejects(read('about/index.html'));
   assert.match(await read('assets/site.css'), /\.city-card/); // SCSS compiled
   const idx = JSON.parse(await read('search-index.json')) as { guides: unknown[] };
   assert.equal(idx.guides.length, 3);

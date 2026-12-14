@@ -5,7 +5,7 @@ import { collectionLd } from '../src/lib/schema.js';
 import { sitemap } from '../src/build/feeds.js';
 import type { District, Scenario, SiteConfig } from '../src/types/content.js';
 
-const site = { name: 'Local Eatery', tagline: 'Field notes', url: 'https://localeatery.food', description: 'd', locale: 'en', author: { name: 'Desk', url: '/about/' }, publisher: { name: 'Local Eatery', logo: '/assets/logo.svg' } } as SiteConfig;
+const site = { name: 'Local Eatery', tagline: 'Field notes', url: 'https://localeatery.food', description: 'd', locale: 'en', author: { name: 'Desk', url: '/' }, publisher: { name: 'Local Eatery', logo: '/assets/logo.svg' } } as SiteConfig;
 const district = { slug: 'north-beach', name: 'North Beach', city: 'San Francisco', region: 'CA', country: 'United States', countryCode: 'US', blurb: 'Italian bakeries and late bars.' } as District;
 const scenario = { slug: 'late-night', label: 'Late-night food', short: 'Late night', blurb: 'Kitchens open after 10pm.' } as Scenario;
 

@@ -64,7 +64,6 @@ function PlaceEntry({ place, i }: { place: Place; i: number }) {
         {place.tip && <div class="tip"><strong>tip</strong><span>{place.tip}</span></div>}
       </div>
       <div class="reviews">{place.reviews.map((r, j) => <ReviewCard key={j} review={r} tiltKey={`${place.id}-${j}`} />)}</div>
-      {place.retrievedAt && <p class="attribution">Ratings, review count and excerpts: Google Maps, retrieved {place.retrievedAt}.</p>}
     </section>
   );
 }
