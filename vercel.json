@@ -6,7 +6,7 @@
   "functions": {
     "api/**/*.ts": {
       "maxDuration": 300,
-      "includeFiles": "{content/**/*.json,pipeline/**/*.json,node_modules/@fontsource/*/files/*-latin-*-normal.woff}"
+      "includeFiles": "{content/**/*.json,pipeline/**/*.json,node_modules/@fontsource/*/files/*-latin-*-normal.woff,node_modules/harfbuzzjs/*.wasm,node_modules/satori/*.wasm}"
     }
   },
   "redirects": [
