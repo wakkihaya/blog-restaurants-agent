@@ -64,7 +64,6 @@ function PlaceEntry({ place, i }: { place: Place; i: number }) {
         {place.tip && <div class="tip"><strong>tip</strong><span>{place.tip}</span></div>}
       </div>
       <div class="reviews">{place.reviews.map((r, j) => <ReviewCard key={j} review={r} tiltKey={`${place.id}-${j}`} />)}</div>
-      {place.retrievedAt && <p class="attribution">Ratings, review count and excerpts: Google Maps, retrieved {place.retrievedAt}.</p>}
     </section>
   );
 }
@@ -150,7 +149,7 @@ export function ArticlePage({ article, taxonomy, related }: ArticlePageProps) {
       {related.length > 0 && (
         <section class="related torn-top section--torn" aria-labelledby="related-h">
           <div class="wrap">
-            <SectionHead eyebrow="Keep exploring" title="More situational guides" id="related-h" />
+            <SectionHead eyebrow="Keep exploring" title={`More guides in ${district.city}`} id="related-h" />
             <div class="feature-grid">{related.map((a, i) => <ArticleCard key={a.slug} article={a} ctx={ctxFor(a, taxonomy)} i={i} />)}</div>
           </div>
         </section>

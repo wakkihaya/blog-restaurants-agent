@@ -12,7 +12,6 @@ const FONTS = 'https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&fami
 const NAV = [
   { href: '/guides/', label: 'Find a guide' },
   { href: '/cities/', label: 'Cities' },
-  { href: '/about/', label: 'How we pick' },
 ];
 
 // Reveal-on-scroll + active TOC highlighting. Progressive enhancement only.
@@ -108,13 +107,12 @@ function Footer({ site, taxonomy }: { site: SiteConfig; taxonomy: Taxonomy }) {
             <h2>Cities</h2>
             <ul>
               {citiesFrom(taxonomy).map((c) => <li key={c.slug}><a href={`/city/${c.slug}/`}>{c.name}</a></li>)}
-              <li><a href="/about/">Methodology</a></li>
+              {site.contactEmail && <li><a class="footer-contact" href={`mailto:${site.contactEmail}`}>Contact us</a></li>}
               <li><a href="/rss.xml">RSS</a></li>
             </ul>
           </div>
         </div>
         <div class="site-footer__legal">
-          <span>Ratings and review excerpts: Google Maps. Listings refresh on a schedule; check hours before you go.</span>
           <span>© {new Date().getUTCFullYear()} {site.name}</span>
         </div>
       </div>

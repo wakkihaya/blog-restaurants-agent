@@ -1,4 +1,4 @@
-// Listing pages: situation and neighbourhood hubs, cities index, city page, methodology.
+// Listing pages: situation and neighbourhood hubs, cities index, city page.
 import type { BuiltArticle, City, District, SiteConfig, Taxonomy } from '../types/content.js';
 import { articlesInCity, citiesFrom } from '../lib/places.js';
 import { img, plural } from '../lib/util.js';
@@ -92,37 +92,6 @@ export function CityPage({ city, taxonomy, articles }: { city: City; taxonomy: T
       </header>
       <div class="wrap district-list">{city.districts.map((d) => <DistrictTile key={d.slug} district={d} guides={countFor(articles, d)} />)}</div>
       <Cards articles={list} taxonomy={taxonomy} what={`${city.name}`} />
-    </>
-  );
-}
-
-const STEPS: [string, string][] = [
-  ['01 · Topic', 'A scheduled job picks the next pair of neighbourhood and situation from the topic queue, e.g. "Mission District" × "laptop-friendly".'],
-  ['02 · Discover', 'An agent asks Google Maps situation-specific questions inside the neighbourhood — "cafés where people stay for hours with a laptop", "brunch with a covered patio that welcomes dogs" — and collects candidates plus what visitors say about each.'],
-  ['03 · Verify', 'For every candidate we fetch the listing itself from Google Maps: rating, review count, price, opening hours, attributes such as dogs allowed, and recent reviews. Places that fail a hard requirement (a dog guide needs "dogs allowed") are dropped.'],
-  ['04 · Score', 'A Bayesian-adjusted rating (so 4.9 from 12 reviews does not beat 4.7 from 900) is combined with situation signals: matching attributes, what reviews and visitors mention, and how many of the situation searches surfaced the place.'],
-  ['05 · Draft', 'A language model writes the guide from the verified listing data, using the visitor insights only to decide what matters. Ratings, hours and prices come from the listing, never from the model.'],
-  ['06 · Publish', 'The guide is validated against the schema and published. Each guide shows its last-updated date and is re-checked on a schedule.'],
-];
-
-export function AboutPage({ site }: { site: SiteConfig }) {
-  return (
-    <>
-      <Breadcrumbs items={[{ name: 'Home', path: '/' }, { name: 'How we pick', path: '/about/' }]} />
-      <header class="hub-hero wrap wrap--narrow">
-        <span class="eyebrow">Methodology</span>
-        <h1>How we pick places</h1>
-        <p class="hub-hero__lede">{site.name} answers one narrow question per guide: where should I go in this neighbourhood, in this situation? Here is exactly how each list is built.</p>
-      </header>
-      <div class="wrap wrap--narrow section-pad">
-        <div class="about-grid">{STEPS.map(([h, t], i) => <div key={h} class="step reveal" style={`--i:${i}`}><span class="mono">{h}</span><p>{t}</p></div>)}</div>
-        <h2>What we don't do</h2>
-        <ul class="signal-list">
-          <li><Icon name="check" /> We don't accept payment for placement.</li>
-          <li><Icon name="check" /> We don't publish a place with fewer than the minimum review count, however good it looks.</li>
-          <li><Icon name="check" /> We don't rewrite reviews. Excerpts are quoted from Google Maps with the reviewer's display name, and link back to the listing.</li>
-        </ul>
-      </div>
     </>
   );
 }

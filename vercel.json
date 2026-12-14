@@ -9,6 +9,10 @@
       "includeFiles": "{content,pipeline}/**/*.json"
     }
   },
+  "redirects": [
+    { "source": "/about", "destination": "/", "permanent": true },
+    { "source": "/about/", "destination": "/", "permanent": true }
+  ],
   "crons": [
     { "path": "/api/cron/plan", "schedule": "0 9 * * *" },
     { "path": "/api/cron/plan", "schedule": "0 10 * * *" },

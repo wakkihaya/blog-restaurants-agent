@@ -1,10 +1,11 @@
 {
   "name": "Local Eatery",
   "tagline": "Field notes for specific moments",
-  "description": "Hyper-local restaurant and cafe guides for a single district and a single situation — rainy afternoons, dinners with your dog, eating alone — ranked from Google Maps ratings and reviews.",
+  "description": "Hyper-local restaurant and cafe guides for a single district and a single situation — rainy afternoons, dinners with your dog, eating alone.",
   "url": "https://localeatery.food",
   "locale": "en",
   "gtmId": "GTM-MTPKDMQX",
-  "author": { "name": "Local Eatery Desk", "url": "/about/" },
+  "author": { "name": "Local Eatery Desk", "url": "/" },
+  "contactEmail": "contact@demind-inc.com",
   "publisher": { "name": "Local Eatery", "logo": "/assets/logo.svg" }
 }

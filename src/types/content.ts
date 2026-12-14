@@ -121,6 +121,8 @@ export interface SiteConfig {
   locale: string;
   /** Google Tag Manager container ID (GTM-XXXXXXX); omit to load no tag. */
   gtmId?: string;
+  /** Shown as the footer's Contact link. */
+  contactEmail?: string;
   author: { name: string; url: string };
   publisher: { name: string; logo: string };
 }

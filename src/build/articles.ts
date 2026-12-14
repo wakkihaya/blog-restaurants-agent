@@ -53,7 +53,13 @@ export function prepareArticles(articles: readonly Article[]): BuiltArticle[] {
   return [...bySlug.values()].map(withImage).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
-export const relatedFor = (article: BuiltArticle, all: BuiltArticle[], count = 3): BuiltArticle[] => {
+/** Other guides in the same city: same neighbourhood first, then same situation, then newest. */
+export const relatedFor = (article: BuiltArticle, all: readonly BuiltArticle[], taxonomy: Taxonomy, count = 3): BuiltArticle[] => {
+  const cityOf = new Map(taxonomy.districts.map((d) => [d.slug, d.city]));
+  const city = cityOf.get(article.district);
   const score = (a: BuiltArticle) => Number(a.district === article.district) * 2 + Number(a.scenario === article.scenario);
-  return all.filter((a) => a.slug !== article.slug).sort((a, b) => score(b) - score(a)).slice(0, count);
+  return all
+    .filter((a) => a.slug !== article.slug && city !== undefined && cityOf.get(a.district) === city)
+    .sort((a, b) => score(b) - score(a))
+    .slice(0, count);
 };
