@@ -17,13 +17,12 @@ import { articleLd, collectionLd, websiteLd } from './lib/schema.js';
 import { ctxFor } from './components/ui.js';
 import { loadBlobArticles, loadLocalArticles, mergeArticles, relatedFor, type BlobOptions } from './build/articles.js';
 import { llmsFull, llmsTxt, robots, rss, sitemap, type PageEntry } from './build/feeds.js';
+import { LOGO_SVG, WEB_MANIFEST, renderFaviconIco, renderIconPng } from './build/favicon.js';
 
 export { loadBlobArticles, mergeArticles } from './build/articles.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = async <T,>(rel: string): Promise<T> => JSON.parse(await readFile(join(ROOT, rel), 'utf8')) as T;
-
-const LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#B5854B"/><path d="M14 46V18h22" fill="none" stroke="#FAFAF5" stroke-width="7" stroke-linecap="round"/><circle cx="44" cy="40" r="8" fill="#D94F4F"/></svg>';
 
 interface Ctx { site: SiteConfig; taxonomy: Taxonomy; articles: BuiltArticle[]; outDir: string; pages: PageEntry[]; latest: string }
 
@@ -90,11 +89,20 @@ async function writeFeeds(ctx: Ctx): Promise<void> {
   ]);
 }
 
-async function writeAssets(outDir: string): Promise<void> {
+async function writeAssets(outDir: string, site: SiteConfig): Promise<void> {
   await mkdir(join(outDir, 'assets'), { recursive: true });
   const { css } = sass.compile(join(ROOT, 'src/styles/site.scss'), { style: 'compressed' });
-  await writeFile(join(outDir, 'assets/site.css'), css);
-  await writeFile(join(outDir, 'assets/logo.svg'), LOGO);
+  // Favicon set at the root, where browsers and crawlers look for /favicon.ico.
+  await Promise.all([
+    writeFile(join(outDir, 'assets/site.css'), css),
+    writeFile(join(outDir, 'assets/logo.svg'), LOGO_SVG),
+    writeFile(join(outDir, 'favicon.svg'), LOGO_SVG),
+    writeFile(join(outDir, 'favicon.ico'), renderFaviconIco()),
+    writeFile(join(outDir, 'apple-touch-icon.png'), renderIconPng(180, { fullBleed: true })),
+    writeFile(join(outDir, 'icon-192.png'), renderIconPng(192)),
+    writeFile(join(outDir, 'icon-512.png'), renderIconPng(512)),
+    writeFile(join(outDir, 'site.webmanifest'), WEB_MANIFEST(site.name)),
+  ]);
 }
 
 export interface BuildResult { pages: number; articles: number; fromBlob: number }
@@ -104,13 +112,14 @@ export async function build({ outDir = join(ROOT, 'dist'), blob }: { outDir?: st
   const taxonomy = await readJson<Taxonomy>('content/taxonomy.json');
   const { queue } = await readJson<{ queue: Topic[] }>('pipeline/topics.json');
   const [local, remote] = await Promise.all([loadLocalArticles(ROOT, taxonomy), loadBlobArticles(taxonomy, blob)]);
-  const articles = mergeArticles(local, remote);
+  // Every guide is bylined by the site desk (also renames older Blob guides).
+  const articles = mergeArticles(local, remote).map((a) => ({ ...a, author: site.author.name }));
   const done = new Set(articles.map(topicKey));
   const upcoming = queue.filter((t) => !done.has(topicKey(t))).slice(0, 3);
   const ctx: Ctx = { site, taxonomy, articles, outDir, pages: [], latest: newest(articles, new Date().toISOString().slice(0, 10)) };
 
   await rm(outDir, { recursive: true, force: true });
-  await writeAssets(outDir);
+  await writeAssets(outDir, site);
   await emit(ctx, { path: '/', title: site.name, description: site.description, jsonLd: websiteLd(site), image: articles[0]?.heroImageUrl },
     <HomePage site={site} articles={articles} taxonomy={taxonomy} upcoming={upcoming} />, ctx.latest);
   await emitGuides(ctx);

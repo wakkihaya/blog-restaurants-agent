@@ -1,4 +1,4 @@
-# Corner Table
+# Local Eatery
 
 Niche, situation-first food guides: **one district × one situation** per article ("Rainy day cafés in Mile End", "Dog-friendly brunch in Kitsilano", "Eating alone in Shimokitazawa"), ranked from Google Maps data.
 
