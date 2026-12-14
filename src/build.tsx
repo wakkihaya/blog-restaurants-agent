@@ -14,6 +14,7 @@ import { GuidesPage } from './pages/guides.js';
 import { AboutPage, CitiesIndex, CityPage, HubPage } from './pages/hubs.js';
 import { articlesInCity, citiesFrom, searchIndex } from './lib/places.js';
 import { articleLd, collectionLd, websiteLd } from './lib/schema.js';
+import { cityCrumbs, districtCrumbs, hubDescription, scenarioCrumbs } from './lib/seo.js';
 import { ctxFor } from './components/ui.js';
 import { loadBlobArticles, loadLocalArticles, mergeArticles, relatedFor, type BlobOptions } from './build/articles.js';
 import { llmsFull, llmsTxt, robots, rss, sitemap, type PageEntry } from './build/feeds.js';
@@ -31,7 +32,7 @@ async function emit(ctx: Ctx, page: PageMeta, body: VNode, lastmod: string): Pro
   const file = join(ctx.outDir, page.path, 'index.html');
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, html);
-  ctx.pages.push({ path: page.path, lastmod });
+  ctx.pages.push({ path: page.path, lastmod, noindex: page.noindex });
 }
 
 const newest = (list: BuiltArticle[], fallback: string): string => list[0]?.updatedAt ?? fallback;
@@ -54,25 +55,26 @@ async function emitHubs(ctx: Ctx): Promise<void> {
     const path = `/scenario/${s.slug}/`;
     const list = articles.filter((a) => a.scenario === s.slug);
     const title = `${s.label}: where to eat and drink`;
-    await emit(ctx, { path, title, description: s.blurb, jsonLd: collectionLd(site, { name: title, description: s.blurb, path, articles: list }) },
-      <HubPage title={title} eyebrow="Situation" iconName={s.icon} intro={s.blurb} articles={list} taxonomy={taxonomy}
-        crumbs={[{ name: 'Home', path: '/' }, { name: s.short, path }]} />, newest(list, latest));
+    const crumbs = scenarioCrumbs(s);
+    const description = hubDescription(s.blurb, list.map((a) => ctxFor(a, taxonomy).district.name), 'Neighbourhoods:');
+    await emit(ctx, { path, title, description, image: list[0]?.heroImageUrl, noindex: !list.length, jsonLd: collectionLd(site, { name: title, description, path, articles: list, crumbs }) },
+      <HubPage title={title} eyebrow="Situation" iconName={s.icon} intro={s.blurb} articles={list} taxonomy={taxonomy} crumbs={crumbs} />, newest(list, latest));
   }
   for (const d of taxonomy.districts) {
     const path = `/district/${d.slug}/`;
     const list = articles.filter((a) => a.district === d.slug);
     const title = `${d.name}, ${d.city}: situational food guides`;
-    const cityPath = `/city/${citiesFrom({ ...taxonomy, districts: [d] })[0].slug}/`;
-    await emit(ctx, { path, title, description: d.blurb, jsonLd: collectionLd(site, { name: title, description: d.blurb, path, articles: list }) },
-      <HubPage title={title} eyebrow={`${d.city}, ${d.country}`} iconName="pin" intro={d.blurb} articles={list} taxonomy={taxonomy}
-        crumbs={[{ name: 'Home', path: '/' }, { name: d.city, path: cityPath }, { name: d.name, path }]} />, newest(list, latest));
+    const crumbs = districtCrumbs(d);
+    const description = hubDescription(d.blurb, list.map((a) => ctxFor(a, taxonomy).scenario.short.toLowerCase()), 'Situations covered:');
+    await emit(ctx, { path, title, description, image: list[0]?.heroImageUrl, noindex: !list.length, jsonLd: collectionLd(site, { name: title, description, path, articles: list, crumbs }) },
+      <HubPage title={title} eyebrow={`${d.city}, ${d.country}`} iconName="pin" intro={d.blurb} articles={list} taxonomy={taxonomy} crumbs={crumbs} />, newest(list, latest));
   }
   for (const c of citiesFrom(taxonomy)) {
     const path = `/city/${c.slug}/`;
     const list = articlesInCity(articles, c);
     const title = `${c.name} food guides by neighbourhood and situation`;
     const description = `Where to eat and drink in ${c.name}, neighbourhood by neighbourhood: ${c.districts.map((d) => d.name).join(', ')}.`;
-    await emit(ctx, { path, title, description, jsonLd: collectionLd(site, { name: title, description, path, articles: list }) },
+    await emit(ctx, { path, title, description, image: list[0]?.heroImageUrl, noindex: !list.length, jsonLd: collectionLd(site, { name: title, description, path, articles: list, crumbs: cityCrumbs(c) }) },
       <CityPage city={c} taxonomy={taxonomy} articles={articles} />, newest(list, latest));
   }
 }
@@ -124,11 +126,11 @@ export async function build({ outDir = join(ROOT, 'dist'), blob }: { outDir?: st
     <HomePage site={site} articles={articles} taxonomy={taxonomy} upcoming={upcoming} />, ctx.latest);
   await emitGuides(ctx);
   await emitHubs(ctx);
-  await emit(ctx, { path: '/guides/', title: 'Find a guide: search by city, neighbourhood or place', description: `Search every ${site.name} guide by city, neighbourhood, situation or place name.` },
+  await emit(ctx, { path: '/guides/', title: 'Find a guide: search by city, neighbourhood or place', description: `Search every ${site.name} guide by city, neighbourhood, situation or place name. Each guide ranks a handful of places for one moment in one neighbourhood.`, image: articles[0]?.heroImageUrl },
     <GuidesPage articles={articles} taxonomy={taxonomy} />, ctx.latest);
-  await emit(ctx, { path: '/cities/', title: 'Cities and neighbourhoods', description: 'Every city and neighbourhood with situational restaurant and café guides.' },
+  await emit(ctx, { path: '/cities/', title: 'Cities and neighbourhoods', description: `Every city and neighbourhood ${site.name} covers, with restaurant and café guides for specific moments: rainy days, late nights, eating alone and more.`, image: articles[0]?.heroImageUrl },
     <CitiesIndex taxonomy={taxonomy} articles={articles} />, ctx.latest);
-  await emit(ctx, { path: '/about/', title: 'How we pick places', description: `How ${site.name} builds each guide from Google Maps data.` },
+  await emit(ctx, { path: '/about/', title: 'How we pick places', description: `How ${site.name} picks places: Google Maps ratings and review volume, situation-specific signals from reviews, and checks on hours and amenities before a place makes a guide.` },
     <AboutPage site={site} />, ctx.latest);
   await writeFeeds(ctx);
   return { pages: ctx.pages.length, articles: articles.length, fromBlob: remote.length };

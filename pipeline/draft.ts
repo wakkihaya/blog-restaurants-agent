@@ -94,7 +94,9 @@ RULES
 - Plain, specific, warm. No clichés ("hidden gem", "elevate", "nestled", "seamless").
 - Answer-engine friendly: the quickAnswer must stand alone and name the top 3 places with one concrete reason each.
 
-Return JSON only: {"title","description"(<=160 chars),"quickAnswer"(2-3 sentences),"intro":[2 paragraphs],
+- SEARCH: write the title the way people search: lead with the situation and the neighbourhood and city (e.g. "Late-Night Food in North Beach, San Francisco"), 60 characters or fewer, no year. The description is a search snippet: name the neighbourhood, the situation and what makes these places fit.
+
+Return JSON only: {"title"(<=60 chars),"description"(<=155 chars),"quickAnswer"(2-3 sentences),"intro":[2 paragraphs],
 "places":{"<id>":{"whyItFits":[2 short paragraphs],"tip","bestFor"(<=5 words),"caption"(<=5 words)}},
 "faq":[4 {"q","a"} phrased the way people search],"closing":{"heading","body":[2 paragraphs]}}
 

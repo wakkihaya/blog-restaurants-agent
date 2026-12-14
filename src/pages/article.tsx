@@ -1,6 +1,7 @@
 // A single guide: quick answer, ranked places with Google Maps facts, comparison, FAQ.
 import type { BuiltArticle, Place, Review, Taxonomy } from '../types/content.js';
 import { compactNumber, formatDate, img, mapsSearchUrl, tilt } from '../lib/util.js';
+import { articleCrumbs } from '../lib/seo.js';
 import { ArticleCard, Breadcrumbs, Icon, MiniMap, ScenarioChip, SectionHead, Stars, ctxFor } from '../components/ui.js';
 
 const initials = (name: string): string => name.replace(/[^A-Za-zÀ-ÿ ]/g, '').trim().charAt(0).toUpperCase() || '·';
@@ -104,7 +105,7 @@ function Hero({ article, taxonomy }: { article: BuiltArticle; taxonomy: Taxonomy
         </div>
         <div class="article-hero__art" aria-hidden="true">
           <div class="swatch" />
-          <div class="photo"><img src={img(article.heroImage, 900, 720)} alt="" width={900} height={720} /></div>
+          <div class="photo"><img src={img(article.heroImage, 900, 720)} alt={article.heroAlt} width={900} height={720} /></div>
           {article.heroCaption && <span class="caption">{article.heroCaption}</span>}
         </div>
       </div>
@@ -119,11 +120,7 @@ export function ArticlePage({ article, taxonomy, related }: ArticlePageProps) {
   const toc = [...article.places.map((p) => ({ id: p.id, label: p.name })), { id: 'compare', label: 'Side-by-side' }, { id: 'faq', label: 'FAQ' }];
   return (
     <>
-      <Breadcrumbs items={[
-        { name: 'Home', path: '/' },
-        { name: `${district.name}, ${district.city}`, path: `/district/${district.slug}/` },
-        { name: scenario.short, path: `/scenario/${scenario.slug}/` },
-      ]} />
+      <Breadcrumbs items={articleCrumbs(district, article.title, `/guides/${article.slug}/`)} />
       <article>
         <Hero article={article} taxonomy={taxonomy} />
         <div class="wrap wrap--narrow">
