@@ -17,9 +17,14 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
+    "@fontsource/caveat": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/libre-baskerville": "^5.3.1",
+    "@resvg/resvg-js": "^2.6.2",
     "@vercel/blob": "^2.9.0",
     "preact": "^11.3.0",
-    "preact-render-to-string": "^6.8.4"
+    "preact-render-to-string": "^6.8.4",
+    "satori": "^0.33.5"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

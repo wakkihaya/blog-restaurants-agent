@@ -17,6 +17,7 @@ import { articleLd, collectionLd, websiteLd } from './lib/schema.js';
 import { cityCrumbs, districtCrumbs, hubDescription, scenarioCrumbs } from './lib/seo.js';
 import { ctxFor } from './components/ui.js';
 import { photoSigner } from '../pipeline/photo.js';
+import { cardSigner, type CardSigner } from '../pipeline/og.js';
 
 /** Shown when Google can't return a place photo: a plain warm card, no stock image. */
 const PHOTO_FALLBACK_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><rect width="800" height="600" fill="#EDE4D6"/><circle cx="400" cy="290" r="70" fill="none" stroke="#C9B9A2" stroke-width="10"/><path d="M370 260v60M430 260v60M400 250v80" stroke="#C9B9A2" stroke-width="10" stroke-linecap="round"/></svg>';
@@ -29,7 +30,11 @@ export { loadBlobArticles, prepareArticles } from './build/articles.js';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = async <T,>(rel: string): Promise<T> => JSON.parse(await readFile(join(ROOT, rel), 'utf8')) as T;
 
-interface Ctx { site: SiteConfig; taxonomy: Taxonomy; articles: BuiltArticle[]; outDir: string; pages: PageEntry[]; latest: string }
+interface Ctx { site: SiteConfig; taxonomy: Taxonomy; articles: BuiltArticle[]; outDir: string; pages: PageEntry[]; latest: string; cards: CardSigner | null }
+
+/** The page's share image: a designed card (with the given guide's photo) when the build can sign one, else that guide's photo. */
+const shareImage = (ctx: Ctx, card: { title: string; eyebrow: string; chip?: string }, from?: BuiltArticle): string | undefined =>
+  ctx.cards ? ctx.cards.src({ ...card, place: from?.heroPlace?.googlePlaceId, photoName: from?.heroPlace?.photoName }) : from?.heroImageUrl;
 
 async function emit(ctx: Ctx, page: PageMeta, body: VNode, lastmod: string): Promise<void> {
   const html = `<!DOCTYPE html>${render(<Layout site={ctx.site} taxonomy={ctx.taxonomy} page={page}>{body}</Layout>)}`;
@@ -47,7 +52,7 @@ async function emitGuides(ctx: Ctx): Promise<void> {
     const path = `/guides/${a.slug}/`;
     const { district, scenario } = ctxFor(a, taxonomy);
     await emit(ctx, {
-      path, title: a.seoTitle || a.title, description: a.description, ogType: 'article', image: a.heroImageUrl,
+      path, title: a.seoTitle || a.title, description: a.description, ogType: 'article', image: shareImage(ctx, { title: a.seoTitle || a.title, eyebrow: `${district.name} · ${district.city}`, chip: scenario.short }, a),
       published: a.publishedAt, modified: a.updatedAt, sample: a.dataSource === 'sample', jsonLd: articleLd(site, a, { district, scenario, path }),
     }, <ArticlePage article={a} taxonomy={taxonomy} related={relatedFor(a, articles, taxonomy)} />, a.updatedAt);
   }
@@ -61,7 +66,7 @@ async function emitHubs(ctx: Ctx): Promise<void> {
     const title = `${s.label}: where to eat and drink`;
     const crumbs = scenarioCrumbs(s);
     const description = hubDescription(s.blurb, list.map((a) => ctxFor(a, taxonomy).district.name), 'Neighbourhoods:');
-    await emit(ctx, { path, title, description, image: list[0]?.heroImageUrl, noindex: !list.length, jsonLd: collectionLd(site, { name: title, description, path, articles: list, crumbs }) },
+    await emit(ctx, { path, title, description, image: shareImage(ctx, { title: s.label, eyebrow: 'Where to eat and drink', chip: s.short }, list[0]), noindex: !list.length, jsonLd: collectionLd(site, { name: title, description, path, articles: list, crumbs }) },
       <HubPage title={title} eyebrow="Situation" iconName={s.icon} intro={s.blurb} articles={list} taxonomy={taxonomy} crumbs={crumbs} />, newest(list, latest));
   }
   for (const d of taxonomy.districts) {
@@ -70,7 +75,7 @@ async function emitHubs(ctx: Ctx): Promise<void> {
     const title = `${d.name}, ${d.city}: situational food guides`;
     const crumbs = districtCrumbs(d);
     const description = hubDescription(d.blurb, list.map((a) => ctxFor(a, taxonomy).scenario.short.toLowerCase()), 'Situations covered:');
-    await emit(ctx, { path, title, description, image: list[0]?.heroImageUrl, noindex: !list.length, jsonLd: collectionLd(site, { name: title, description, path, articles: list, crumbs }) },
+    await emit(ctx, { path, title, description, image: shareImage(ctx, { title: `Where to eat in ${d.name}`, eyebrow: `${d.name} · ${d.city}` }, list[0]), noindex: !list.length, jsonLd: collectionLd(site, { name: title, description, path, articles: list, crumbs }) },
       <HubPage title={title} eyebrow={`${d.city}, ${d.country}`} iconName="pin" intro={d.blurb} articles={list} taxonomy={taxonomy} crumbs={crumbs} />, newest(list, latest));
   }
   for (const c of citiesFrom(taxonomy)) {
@@ -78,7 +83,7 @@ async function emitHubs(ctx: Ctx): Promise<void> {
     const list = articlesInCity(articles, c);
     const title = `${c.name} food guides by neighbourhood and situation`;
     const description = `Where to eat and drink in ${c.name}, neighbourhood by neighbourhood: ${c.districts.map((d) => d.name).join(', ')}.`;
-    await emit(ctx, { path, title, description, image: list[0]?.heroImageUrl, noindex: !list.length, jsonLd: collectionLd(site, { name: title, description, path, articles: list, crumbs: cityCrumbs(c) }) },
+    await emit(ctx, { path, title, description, image: shareImage(ctx, { title: `${c.name} food guides by neighbourhood`, eyebrow: `${c.name} · ${c.country}` }, list[0]), noindex: !list.length, jsonLd: collectionLd(site, { name: title, description, path, articles: list, crumbs: cityCrumbs(c) }) },
       <CityPage city={c} taxonomy={taxonomy} articles={articles} />, newest(list, latest));
   }
 }
@@ -123,20 +128,21 @@ export async function build({ outDir = join(ROOT, 'dist'), blob }: { outDir?: st
   const remote = await loadBlobArticles(withDistricts(base, planned), blob);
   const taxonomy = withDistricts(base, planned, remote);
   // Every guide is bylined by the site desk (also renames older Blob guides).
-  const articles = prepareArticles(remote, photoSigner((blob?.env ?? process.env).CRON_SECRET)).map((a) => ({ ...a, author: site.author.name }));
+  const secret = (blob?.env ?? process.env).CRON_SECRET;
+  const articles = prepareArticles(remote, photoSigner(secret)).map((a) => ({ ...a, author: site.author.name }));
   const done = new Set(articles.map(topicKey));
   const upcoming = queue.filter((t) => !done.has(topicKey(t))).slice(0, 3);
-  const ctx: Ctx = { site, taxonomy, articles, outDir, pages: [], latest: newest(articles, new Date().toISOString().slice(0, 10)) };
+  const ctx: Ctx = { site, taxonomy, articles, outDir, pages: [], latest: newest(articles, new Date().toISOString().slice(0, 10)), cards: cardSigner(secret) };
 
   await rm(outDir, { recursive: true, force: true });
   await writeAssets(outDir, site);
-  await emit(ctx, { path: '/', title: site.name, description: site.description, jsonLd: websiteLd(site), image: articles[0]?.heroImageUrl },
+  await emit(ctx, { path: '/', title: site.name, description: site.description, jsonLd: websiteLd(site), image: shareImage(ctx, { title: 'Where to eat right now, for this exact moment', eyebrow: site.name }, articles[0]) },
     <HomePage site={site} articles={articles} taxonomy={taxonomy} upcoming={upcoming} />, ctx.latest);
   await emitGuides(ctx);
   await emitHubs(ctx);
-  await emit(ctx, { path: '/guides/', title: 'Find a guide: search by city, neighbourhood or place', description: `Search every ${site.name} guide by city, neighbourhood, situation or place name. Each guide ranks a handful of places for one moment in one neighbourhood.`, image: articles[0]?.heroImageUrl },
+  await emit(ctx, { path: '/guides/', title: 'Find a guide: search by city, neighbourhood or place', description: `Search every ${site.name} guide by city, neighbourhood, situation or place name. Each guide ranks a handful of places for one moment in one neighbourhood.`, image: shareImage(ctx, { title: 'Find a guide by city, neighbourhood or place', eyebrow: site.name }, articles[0]) },
     <GuidesPage articles={articles} taxonomy={taxonomy} />, ctx.latest);
-  await emit(ctx, { path: '/cities/', title: 'Cities and neighbourhoods', description: `Every city and neighbourhood ${site.name} covers, with restaurant and café guides for specific moments: rainy days, late nights, eating alone and more.`, image: articles[0]?.heroImageUrl },
+  await emit(ctx, { path: '/cities/', title: 'Cities and neighbourhoods', description: `Every city and neighbourhood ${site.name} covers, with restaurant and café guides for specific moments: rainy days, late nights, eating alone and more.`, image: shareImage(ctx, { title: 'Cities and neighbourhoods', eyebrow: site.name }, articles[0]) },
     <CitiesIndex taxonomy={taxonomy} articles={articles} />, ctx.latest);
   await writeFeeds(ctx);
   return { pages: ctx.pages.length, articles: articles.length, fromBlob: remote.length };

@@ -122,6 +122,8 @@ export interface BuiltArticle extends Article {
   heroSrc: string;
   /** Photographer credit when the hero is a real place photo. */
   heroCredit?: { name: string; uri?: string };
+  /** The place whose photo is the hero, for share cards. */
+  heroPlace?: { googlePlaceId: string; photoName?: string };
   places: Place[];
 }
 
