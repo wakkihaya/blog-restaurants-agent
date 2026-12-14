@@ -76,7 +76,7 @@ export function parseToolResult(result: unknown): unknown {
 const summaryOf = (value: unknown): string =>
   isRecord(value) && typeof value.summary === 'string' ? value.summary : '';
 
-export function createMcpClient({ apiKey, url = MAPS_TOOLS_MCP_URL, fetchImpl = fetch, clientName = 'corner-table-pipeline' }: McpClientOptions = {}): McpClient {
+export function createMcpClient({ apiKey, url = MAPS_TOOLS_MCP_URL, fetchImpl = fetch, clientName = 'local-eatery-pipeline' }: McpClientOptions = {}): McpClient {
   if (!apiKey) throw new McpError('Maps tools API key is not set', 0);
   const key = apiKey;
   // Connection state for this client instance: session id, request counter, handshake.

@@ -86,7 +86,7 @@ export function buildPrompt({ district, scenario, places, researchNotes = new Ma
     .filter(([, n]) => n.length)
     .map(([id, n]) => `- ${id}: ${n.join(' ')}`)
     .join('\n');
-  return `You write for Corner Table, a hyper-local food guide. Write a guide for "${scenario.label}" in ${district.name}, ${district.city}.
+  return `You write for Local Eatery, a hyper-local food guide. Write a guide for "${scenario.label}" in ${district.name}, ${district.city}.
 
 RULES
 - FACTS (JSON) is the only source for ratings, review counts, hours, prices, addresses and attributes. Never invent any of these.
@@ -174,7 +174,7 @@ export function assembleArticle({ topic, district, scenario, places, prose, stat
     district: district.slug,
     publishedAt: today,
     updatedAt: today,
-    author: 'Corner Table Desk',
+    author: 'Local Eatery Desk',
     readingMinutes: Math.max(4, Math.round(places.length * 1.2)),
     heroImage: `${district.slug}-${scenario.slug}`,
     heroAlt: `${scenario.label} in ${district.name}`,

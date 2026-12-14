@@ -1,10 +1,10 @@
 {
-  "name": "Corner Table",
+  "name": "Local Eatery",
   "tagline": "Field notes for specific moments",
   "description": "Hyper-local restaurant and cafe guides for a single district and a single situation — rainy afternoons, dinners with your dog, eating alone — ranked from Google Maps ratings and reviews.",
   "url": "https://localeatery.food",
   "locale": "en",
   "gtmId": "GTM-MTPKDMQX",
-  "author": { "name": "Corner Table Desk", "url": "/about/" },
-  "publisher": { "name": "Corner Table", "logo": "/assets/logo.svg" }
+  "author": { "name": "Local Eatery Desk", "url": "/about/" },
+  "publisher": { "name": "Local Eatery", "logo": "/assets/logo.svg" }
 }
