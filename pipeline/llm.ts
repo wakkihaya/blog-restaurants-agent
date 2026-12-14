@@ -122,6 +122,96 @@ export function createLlm(env: Env = {}, { fetchImpl = fetch, retry = {} }: Crea
   return { provider, generate: (prompt, opts) => withRetry(() => make(prompt, opts), retry) };
 }
 
+export interface SearchSource { title: string; uri: string }
+export interface SearchAnswer { text: string; sources: SearchSource[]; queries: string[]; model: string }
+
+/** A model that answers with live Google Search results (Gemini grounding). */
+export interface SearchLlm {
+  provider: 'gemini';
+  ask(prompt: string): Promise<SearchAnswer>;
+}
+
+interface GroundedResponse extends GeminiResponse {
+  candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string; groundingMetadata?: { webSearchQueries?: unknown[]; groundingChunks?: { web?: { uri?: string; title?: string } }[] } }[];
+}
+
+/** Lighter model tried when the search model is overloaded or too slow; it rarely searches, but answers fast. */
+export const FALLBACK_SEARCH_MODEL = 'gemini-flash-lite-latest';
+
+export interface SearchLlmOptions {
+  fetchImpl?: FetchLike;
+  /** Longest single call. */
+  timeoutMs?: number;
+  /** Budget for one ask() across retries and models, inside the 300 s function limit. */
+  deadlineMs?: number;
+  sleep?: (ms: number) => Promise<void>;
+  now?: () => number;
+}
+
+const isTimeout = (err: unknown): boolean => err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
+const MIN_CALL_MS = 5_000;
+const ATTEMPTS_PER_MODEL = 2;
+
+/**
+ * Gemini with the google_search tool, for the topic scout. Grounding cannot be combined with JSON mode,
+ * so callers ask for JSON in the prompt and parse with extractJson. Null without GEMINI_API_KEY.
+ * A model that times out is not retried (it would only time out again); a 429/5xx is retried once,
+ * then the fallback model is tried.
+ */
+export function createSearchLlm(env: Env = {}, { fetchImpl = fetch, timeoutMs = 110_000, deadlineMs = 240_000, sleep = defaultSleep, now = Date.now }: SearchLlmOptions = {}): SearchLlm | null {
+  if (!env.GEMINI_API_KEY) return null;
+  const apiKey = env.GEMINI_API_KEY;
+  const primary = env.PLANNER_MODEL || env.GEMINI_MODEL || DEFAULT_MODELS.gemini;
+  const models = [...new Set([primary, env.PLANNER_FALLBACK_MODEL || FALLBACK_SEARCH_MODEL])];
+
+  async function call(model: string, prompt: string, limitMs: number): Promise<SearchAnswer> {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    let res: Response;
+    try {
+      res = await fetchImpl(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], tools: [{ google_search: {} }], generationConfig: { maxOutputTokens: 8000, temperature: 1 } }),
+        signal: AbortSignal.timeout(limitMs),
+      });
+    } catch (err) {
+      if (isTimeout(err)) throw new LlmError(`Gemini search (${model}) timed out after ${Math.round(limitMs / 1000)} s`, 408);
+      throw err;
+    }
+    const data = await readOrThrow<GroundedResponse>(res, 'Gemini');
+    const candidate = data.candidates?.[0];
+    const text = (candidate?.content?.parts ?? []).map((p) => p.text ?? '').join('');
+    if (!text) throw new LlmError(`Gemini returned no text (finishReason: ${candidate?.finishReason ?? 'unknown'})`);
+    const sources = (candidate?.groundingMetadata?.groundingChunks ?? [])
+      .flatMap((c) => (c.web?.uri ? [{ title: c.web.title ?? '', uri: c.web.uri }] : []));
+    const queries = (candidate?.groundingMetadata?.webSearchQueries ?? []).filter((q): q is string => typeof q === 'string');
+    return { text, sources, queries, model };
+  }
+
+  async function ask(prompt: string): Promise<SearchAnswer> {
+    const started = now();
+    let last: unknown = new LlmError('Gemini search had no time left to run');
+    for (const model of models) {
+      for (let attempt = 1; attempt <= ATTEMPTS_PER_MODEL; attempt++) {
+        const left = deadlineMs - (now() - started);
+        if (left < MIN_CALL_MS) throw last;
+        try {
+          return await call(model, prompt, Math.min(timeoutMs, left));
+        } catch (err) {
+          const retryable = err instanceof LlmError && err.status !== undefined && RETRYABLE.has(err.status);
+          if (!retryable) throw err;
+          last = err;
+          if (err.status === 408) break; // slow model: move on to the fallback
+          if (attempt < ATTEMPTS_PER_MODEL) await sleep(2000);
+        }
+      }
+    }
+    throw last;
+  }
+
+  return { provider: 'gemini', ask };
+}
+
 // Models sometimes wrap JSON in prose or code fences; take the outermost object.
 export function extractJson(text: string): unknown {
   const start = text.indexOf('{');
