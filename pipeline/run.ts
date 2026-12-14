@@ -59,6 +59,12 @@ export interface DraftResult {
 
 type TopicRef = Pick<Topic, 'district' | 'scenario'>;
 
+const EURO = new Set(['AT', 'BE', 'CY', 'DE', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PT', 'SI', 'SK']);
+const SYMBOLS: Readonly<Record<string, string>> = { JP: '¥', CN: '¥', GB: '£', KR: '₩', IN: '₹', TH: '฿', VN: '₫', PH: '₱', TR: '₺', IL: '₪', NG: '₦', UA: '₴' };
+
+/** Symbol for price levels ("$$", "€€"). Countries not listed use "$". */
+export const currencySymbol = (countryCode: string): string => (EURO.has(countryCode) ? '€' : SYMBOLS[countryCode] ?? '$');
+
 export async function loadContext(): Promise<PipelineContext> {
   const [topics, taxonomy] = await Promise.all([
     readJson<TopicsFile>('pipeline/topics.json'),
@@ -163,7 +169,7 @@ export async function generateDraft({ clients, env = {}, topic, context, today =
   if (ranked.length < 3) { log(`only ${ranked.length} places passed checks — skipping topic`); return null; }
 
   // 4. Write.
-  const currency = district.countryCode === 'JP' ? '¥' : '$';
+  const currency = currencySymbol(district.countryCode);
   const articlePlaces = ranked.map((r) => toArticlePlace(r, { currency, retrievedAt: today }));
   const researchNotes = new Map(ranked.map((r) => [r.place.id, r.discovery.notes]));
   const llm = clients.llm === undefined ? createLlm(env) : clients.llm;

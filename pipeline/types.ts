@@ -72,9 +72,20 @@ export interface SearchTextOptions {
   maxResults?: number;
 }
 
+/** A named area (neighbourhood, district) from Text Search, with the map viewport Google gives it. */
+export interface AreaMatch {
+  id: string;
+  name: string;
+  address: string;
+  types: string[];
+  viewport?: Bounds;
+}
+
 export interface PlacesClient {
   searchText(options: SearchTextOptions): Promise<PlaceSummary[]>;
   getDetails(placeId: string): Promise<PlaceDetails>;
+  /** Looks up a neighbourhood by name; optional so fixture clients need not provide it. */
+  findArea?(query: string): Promise<AreaMatch | null>;
 }
 
 /** Anything that can call an MCP tool: the live client, a fixture or a test stub. */

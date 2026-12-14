@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Trigger the production pipeline N times (one topic per run, each opens a draft PR).
+# Trigger the production writing cron N times (one topic per run, saved to Vercel Blob).
 # Usage: scripts/trigger-runs.sh [count] [base-url]
 # The secret is read from $CRON_SECRET, then .env, then prompted for (input hidden); it is never printed.
 set -euo pipefail

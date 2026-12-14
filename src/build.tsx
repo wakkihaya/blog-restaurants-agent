@@ -16,7 +16,7 @@ import { articlesInCity, citiesFrom, searchIndex } from './lib/places.js';
 import { articleLd, collectionLd, websiteLd } from './lib/schema.js';
 import { cityCrumbs, districtCrumbs, hubDescription, scenarioCrumbs } from './lib/seo.js';
 import { ctxFor } from './components/ui.js';
-import { loadBlobArticles, prepareArticles, relatedFor, type BlobOptions } from './build/articles.js';
+import { loadBlobArticles, loadPlannedDistricts, prepareArticles, relatedFor, withDistricts, type BlobOptions } from './build/articles.js';
 import { llmsFull, llmsTxt, robots, rss, sitemap, type PageEntry } from './build/feeds.js';
 import { LOGO_SVG, WEB_MANIFEST, renderFaviconIco, renderIconPng } from './build/favicon.js';
 
@@ -111,9 +111,12 @@ export interface BuildResult { pages: number; articles: number; fromBlob: number
 
 export async function build({ outDir = join(ROOT, 'dist'), blob }: { outDir?: string; blob?: BlobOptions } = {}): Promise<BuildResult> {
   const site = await readJson<SiteConfig>('site.config.json');
-  const taxonomy = await readJson<Taxonomy>('content/taxonomy.json');
+  const base = await readJson<Taxonomy>('content/taxonomy.json');
   const { queue } = await readJson<{ queue: Topic[] }>('pipeline/topics.json');
-  const remote = await loadBlobArticles(taxonomy, blob);
+  // Neighbourhoods the scout found live in Blob; a guide there is valid, and its hub appears once it has one.
+  const planned = await loadPlannedDistricts(blob);
+  const remote = await loadBlobArticles(withDistricts(base, planned), blob);
+  const taxonomy = withDistricts(base, planned, remote);
   // Every guide is bylined by the site desk (also renames older Blob guides).
   const articles = prepareArticles(remote).map((a) => ({ ...a, author: site.author.name }));
   const done = new Set(articles.map(topicKey));

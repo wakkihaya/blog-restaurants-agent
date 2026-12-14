@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createCronHandler, hasPlaceholders } from '../pipeline/cron.js';
+import { createCronHandler, createPlanHandler, hasPlaceholders } from '../pipeline/cron.js';
 import { isAuthorized, safeError } from '../pipeline/http.js';
 import { createDraftsHandler } from '../pipeline/drafts.js';
-import { createArticleStore } from '../pipeline/store.js';
+import { createArticleStore, createJsonDoc, PLAN_PATH } from '../pipeline/store.js';
+import { parsePlan } from '../pipeline/plan.js';
+import type { SearchLlm } from '../pipeline/llm.js';
 import { fixtureClients, type Clients } from '../pipeline/run.js';
 import type { Env, Llm } from '../pipeline/types.js';
 import type { StoredArticle } from '../pipeline/store.js';
@@ -29,17 +31,21 @@ const fakeLlm: Llm = {
 
 let fixtures: Clients;
 test.before(async () => { fixtures = await fixtureClients(); });
-const setup = (env: Env = {}, { noLlm = false } = {}) => {
+const setup = (env: Env = {}, { noLlm = false, searchLlm = null as SearchLlm | null, clients = undefined as Clients | undefined } = {}) => {
   const sdk = fakeBlob();
   const deploys: (string | undefined)[] = [];
-  const handler = createCronHandler({
+  const options = {
     env: { CRON_SECRET: 'abc', BLOB_READ_WRITE_TOKEN: 't', VERCEL_DEPLOY_HOOK_URL: 'https://api.vercel.com/hook', ...env },
-    makeClients: () => ({ ...fixtures, llm: noLlm ? null : fakeLlm }),
-    makeStore: (e) => createArticleStore({ token: e.BLOB_READ_WRITE_TOKEN, sdk }),
-    deploy: async (url) => { deploys.push(url); return { triggered: true }; },
+    makeClients: () => ({ ...(clients ?? fixtures), llm: noLlm ? null : fakeLlm }),
+    makeStore: (e: Env) => createArticleStore({ token: e.BLOB_READ_WRITE_TOKEN, sdk }),
+    makePlanDoc: (e: Env) => createJsonDoc(PLAN_PATH, { token: e.BLOB_READ_WRITE_TOKEN, sdk }),
+    makeSearchLlm: () => searchLlm,
+    deploy: async (url: string | undefined) => { deploys.push(url); return { triggered: true } as const; },
+    today: () => '2026-12-14',
     log: quiet,
-  });
-  return { sdk, deploys, handler, store: createArticleStore({ token: 't', sdk }) };
+  };
+  const plan = createJsonDoc(PLAN_PATH, { token: 't', sdk });
+  return { sdk, deploys, handler: createCronHandler(options), planHandler: createPlanHandler(options), store: createArticleStore({ token: 't', sdk }), plan };
 };
 
 test('auth requires a configured secret and an exact bearer match', () => {
@@ -122,4 +128,67 @@ test('drafts endpoint lists, shows, publishes and discards pending drafts', asyn
   assert.equal((await (await handler(req('Bearer abc', u('?slug=b'), 'DELETE'))).json()).status, 'discarded');
   assert.equal((await store.load('pending')).length, 0);
   assert.equal((await handler(req('Bearer abc', u('?slug=b'), 'PUT'))).status, 405);
+});
+
+// Clients that find nothing, so every topic is skipped.
+const emptyClients: Clients = {
+  places: { searchText: async () => [], getDetails: async () => { throw new Error('none'); } },
+  mcp: null,
+};
+
+test('a topic with too few places is recorded as skipped and the next one is tried', async () => {
+  const { handler, plan } = setup({}, { clients: emptyClients });
+  const body = await (await handler(req('Bearer abc'))).json();
+  assert.equal(body.status, 'skipped');
+  assert.deepEqual(body.skipped.map((s: { topic: string }) => s.topic), ['mission-district:laptop-friendly', 'inner-sunset:rainy-day']);
+  const saved = parsePlan(await plan.read());
+  assert.deepEqual(saved.skipped.map((s) => `${s.district}:${s.scenario}`), ['mission-district:laptop-friendly', 'inner-sunset:rainy-day']);
+  // The next run moves on instead of retrying the same topics forever.
+  const next = await (await handler(req('Bearer abc'))).json();
+  assert.notEqual(next.skipped[0].topic, 'mission-district:laptop-friendly');
+});
+
+const scoutLlm = (topics: unknown[]): SearchLlm => ({ provider: 'gemini', ask: async () => ({ text: JSON.stringify({ topics }), sources: [], queries: ['q'], model: 'gemini-test' }) });
+const gracia = { city: 'Barcelona', country: 'Spain', countryCode: 'ES', region: '', neighbourhood: 'Gràcia', blurb: 'Vermouth bars on small squares.', scenario: 'late-night', workingTitle: 'Late-night food in Gràcia', why: 'Festival season' };
+const areaPlaces = { findArea: async () => ({ id: 'g', name: 'Gràcia', address: 'Barcelona', types: ['neighborhood'], viewport: { low: { latitude: 41.398, longitude: 2.15 }, high: { latitude: 41.408, longitude: 2.17 } } }) };
+
+test('the plan run tops up the queue with scouted topics', async () => {
+  const { planHandler, plan } = setup({ PLANNER_TARGET: '30' }, {
+    searchLlm: scoutLlm([gracia, { ...gracia, scenario: 'first-date', workingTitle: 'First dates in Gràcia' }]),
+    clients: { ...fixtures, places: { ...fixtures.places, ...areaPlaces } },
+  });
+  const body = await (await planHandler(req('Bearer abc'))).json();
+  assert.equal(body.status, 'planned');
+  assert.deepEqual(body.newDistricts, ['Gràcia, Barcelona']);
+  assert.deepEqual(body.added.map((a: { topic: string }) => a.topic), ['gracia:late-night', 'gracia:first-date']);
+  const saved = parsePlan(await plan.read());
+  assert.equal(saved.queue.length, 2);
+  assert.equal(saved.districts[0].bounds.low.latitude, 41.398);
+});
+
+test('the plan run is idle when enough topics are queued, and off without a Gemini key', async () => {
+  const idle = setup({}, { searchLlm: scoutLlm([gracia]) });
+  assert.equal((await (await idle.planHandler(req('Bearer abc'))).json()).status, 'idle'); // repo queue already has 13 open
+  const off = setup();
+  assert.equal((await (await off.planHandler(req('Bearer abc'))).json()).status, 'disabled');
+  assert.equal((await off.planHandler(req('Bearer nope'))).status, 401);
+});
+
+test('once the repo queue is used up, a plan run feeds the writing run a new neighbourhood', async () => {
+  const { handler, planHandler, store, plan } = setup({}, {
+    searchLlm: scoutLlm([gracia]),
+    clients: { ...fixtures, places: { ...fixtures.places, ...areaPlaces } },
+  });
+  const { queue } = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../pipeline/topics.json', import.meta.url), 'utf8')) as { queue: { district: string; scenario: string }[] };
+  await Promise.all(queue.map((t, i) => store.save('published', { slug: `done-${i}`, district: t.district, scenario: t.scenario })));
+  // Writing runs never search themselves: with nothing queued they are idle.
+  assert.equal((await (await handler(req('Bearer abc'))).json()).status, 'idle');
+  assert.equal((await (await planHandler(req('Bearer abc'))).json()).status, 'planned');
+  const body = await (await handler(req('Bearer abc'))).json();
+  assert.equal(body.status, 'published', JSON.stringify(body));
+  assert.deepEqual(body.topic, { district: 'gracia', scenario: 'late-night', workingTitle: 'Late-night food in Gràcia' });
+  const article = (await store.load('published')).find((a) => a.slug === body.slug) as unknown as { district: string; places: { priceLevel: string }[] };
+  assert.equal(article.district, 'gracia');
+  assert.ok(article.places.every((p) => !p.priceLevel.includes('$')), 'Spanish guide uses euro price symbols');
+  assert.equal(parsePlan(await plan.read()).districts[0].slug, 'gracia');
 });

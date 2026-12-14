@@ -1,10 +1,20 @@
-// Daily cron: generate the next guide and store it in Vercel Blob (no GitHub access needed).
-//   default:         saved as published, then the Deploy Hook rebuilds the site
-//   AUTO_PUBLISH=0:  saved as a pending draft; publish it with api/drafts (see README)
-import { loadContext, nextTopic, generateDraft, liveClients, topicKey, type Clients, type PipelineContext } from './run.js';
-import { blobEnvSeen, storeFromEnv, triggerDeploy, type ArticleStore, type DeployResult, type StoredArticle } from './store.js';
+// Daily crons. Guides and the editorial plan live in Vercel Blob (no GitHub access needed).
+//
+//   /api/cron/plan       daily (two slots, so one failure is retried): tops up the plan with search-scouted
+//                        topics (Gemini + Google Search). Kept apart from writing: a slow search never eats
+//                        into the time a writing run needs.
+//   /api/cron/pipeline   several times a day: writes the next topic (repo queue first, then the plan)
+//     default:         saved as published, then the Deploy Hook rebuilds the site
+//     AUTO_PUBLISH=0:  saved as a pending draft; publish it with api/drafts (see README)
+//
+// A topic that yields too few places is recorded as skipped, so it never blocks the queue.
+import { loadContext, nextTopic, generateDraft, liveClients, topicKey, type Clients, type DraftResult, type PipelineContext } from './run.js';
+import { blobEnvSeen, planDocFromEnv, storeFromEnv, triggerDeploy, type ArticleStore, type DeployResult, type JsonDoc, type StoredArticle } from './store.js';
+import { addScouted, markSkipped, openTopics, parsePlan, skippedKeys, withPlan, type PlanState } from './plan.js';
+import { scout, type ScoutResult } from './scout.js';
+import { createSearchLlm, type SearchLlm } from './llm.js';
 import { json, isAuthorized, safeError } from './http.js';
-import type { Env, Log } from './types.js';
+import type { Env, Log, PlacesClient } from './types.js';
 
 export const autoPublish = (env: Env): boolean => env.AUTO_PUBLISH !== '0';
 // Template copy (no LLM key, or the model failed) is never published automatically.
@@ -16,46 +26,154 @@ export interface CronHandlerOptions {
   env?: Env;
   makeClients?: (env: Env) => Clients;
   makeStore?: (env: Env) => ArticleStore;
+  makePlanDoc?: (env: Env) => JsonDoc;
+  makeSearchLlm?: (env: Env) => SearchLlm | null;
   deploy?: (hookUrl: string | undefined) => Promise<DeployResult>;
+  today?: () => string;
+  now?: () => number;
   log?: Log;
 }
 
 const errorDetail = (err: unknown): string => (err instanceof Error ? (err.stack ?? err.message) : String(err));
+const isoDay = (): string => new Date().toISOString().slice(0, 10);
+const intEnv = (value: string | undefined, fallback: number, max: number): number => {
+  const n = Number.parseInt(value ?? '', 10);
+  return Number.isFinite(n) && n > 0 ? Math.min(n, max) : fallback;
+};
 
-// Topics already live or waiting for review (Blob is the only store for guides).
-const doneTopics = (pending: readonly StoredArticle[], published: readonly StoredArticle[]): Set<string> =>
-  new Set([...pending.map(topicKey), ...published.map(topicKey)]);
+/** Open topics the plan run keeps ready: four guides a day plus a day's buffer if a plan run fails. */
+export const planTarget = (env: Env): number => intEnv(env.PLANNER_TARGET, 10, 30);
+/** Most topics one search call is asked for, so a top-up stays well inside the time limit. */
+const SCOUT_BATCH = 6;
+export const plannerEnabled = (env: Env): boolean => env.DISABLE_PLANNER !== '1';
+// A second topic is tried only if the first was skipped early enough to fit in the 300 s function limit.
+const RETRY_BEFORE_MS = 120_000;
+const MAX_ATTEMPTS = 2;
+
+interface Loaded {
+  context: PipelineContext;
+  plan: PlanState;
+  done: Set<string>;
+}
+
+async function loadAll(store: ArticleStore, planDoc: JsonDoc): Promise<Loaded> {
+  const [base, pending, published, rawPlan] = await Promise.all([loadContext(), store.load('pending'), store.load('published'), planDoc.read()]);
+  const plan = parsePlan(rawPlan);
+  const done = new Set([...pending, ...published].map((a: StoredArticle) => topicKey(a)));
+  return { context: withPlan(base, plan), plan, done: new Set([...done, ...skippedKeys(plan)]) };
+}
+
+interface TopUpInput extends Loaded {
+  env: Env;
+  llm: SearchLlm;
+  places: PlacesClient;
+  today: string;
+  log: Log;
+}
+
+/** Scouts enough topics to reach the target; returns the updated plan and what the scout reported. */
+async function topUp({ env, llm, places, context, plan, done, today, log }: TopUpInput): Promise<{ plan: PlanState; result: ScoutResult | null }> {
+  const open = openTopics(context.topics.queue, done).length;
+  const count = Math.min(planTarget(env) - open, SCOUT_BATCH);
+  if (count <= 0) return { plan, result: null };
+  const queued = new Set(plan.queue.map(topicKey));
+  const result = await scout({ llm, places, taxonomy: context.taxonomy, doneKeys: new Set([...done, ...queued]), count, today, log });
+  return { plan: addScouted(plan, result, today), result };
+}
+
+const scoutSummary = (r: ScoutResult) => ({
+  added: r.topics.map((t) => ({ topic: topicKey(t), workingTitle: t.workingTitle, why: t.why })),
+  newDistricts: r.districts.map((d) => `${d.name}, ${d.city}`),
+  rejected: r.rejected,
+  model: r.model,
+  searches: r.queries,
+  sources: r.sources.length,
+});
+
+export function createPlanHandler({
+  env = process.env, makeClients = liveClients, makeStore = storeFromEnv, makePlanDoc = planDocFromEnv,
+  makeSearchLlm = createSearchLlm, today = isoDay, log = (...a) => console.log('[plan]', ...a),
+}: CronHandlerOptions = {}): Handler {
+  return async function handler(request) {
+    if (!isAuthorized(request, env.CRON_SECRET)) return json(401, { ok: false, error: 'unauthorized' });
+    if (!plannerEnabled(env)) return json(200, { ok: true, status: 'disabled', reason: 'DISABLE_PLANNER=1' });
+    const llm = makeSearchLlm(env);
+    if (!llm) return json(200, { ok: true, status: 'disabled', reason: 'GEMINI_API_KEY is not set' });
+    let stage = 'setup';
+    try {
+      const store = makeStore(env);
+      const planDoc = makePlanDoc(env);
+      stage = 'loading';
+      const loaded = await loadAll(store, planDoc);
+      stage = 'scouting';
+      const day = today();
+      const { plan, result } = await topUp({ ...loaded, env, llm, places: makeClients(env).places, today: day, log });
+      if (!result) return json(200, { ok: true, status: 'idle', reason: 'enough topics are already queued' });
+      stage = 'saving';
+      await planDoc.write(plan);
+      log(`plan: +${result.topics.length} topics, +${result.districts.length} neighbourhoods`);
+      return json(200, { ok: true, status: 'planned', ...scoutSummary(result) });
+    } catch (err) {
+      log(`failed while ${stage}: ${errorDetail(err)}`);
+      return json(500, { ok: false, stage, error: safeError(err) });
+    }
+  };
+}
 
 export function createCronHandler({
-  env = process.env, makeClients = liveClients, makeStore = storeFromEnv, deploy = triggerDeploy,
+  env = process.env, makeClients = liveClients, makeStore = storeFromEnv, makePlanDoc = planDocFromEnv,
+  deploy = triggerDeploy, today = isoDay, now = Date.now,
   log = (...a) => console.log('[cron]', ...a),
 }: CronHandlerOptions = {}): Handler {
   return async function handler(request) {
     if (!isAuthorized(request, env.CRON_SECRET)) return json(401, { ok: false, error: 'unauthorized' });
+    const started = now();
     let stage = 'setup'; // reported on failure so the caller knows which step broke
     try {
       const store = makeStore(env);
+      const planDoc = makePlanDoc(env);
+      const clients = makeClients(env);
+      const day = today();
       stage = 'loading articles';
-      const [context, pending, published] = await Promise.all([loadContext(), store.load('pending'), store.load('published')]);
-      const topic = nextTopic(context.topics.queue, doneTopics(pending, published));
-      if (!topic) return json(200, { ok: true, status: 'idle', reason: 'every queued topic is published or awaiting review' });
+      const loaded = await loadAll(store, planDoc);
+      let { plan } = loaded;
 
-      stage = 'generating';
-      const result = await generateDraft({ clients: makeClients(env), env, topic, context, log });
-      if (!result) return json(200, { ok: true, status: 'skipped', topic, reason: 'too few places passed checks' });
-      const { slug } = result.article;
+      const skipped: { topic: string; reason: string }[] = [];
+      let result: DraftResult | null = null;
+      for (let attempt = 0; attempt < MAX_ATTEMPTS && !result; attempt++) {
+        if (attempt > 0 && now() - started > RETRY_BEFORE_MS) break;
+        const done = new Set([...loaded.done, ...skipped.map((s) => s.topic)]);
+        const topic = nextTopic(loaded.context.topics.queue, done);
+        if (!topic) break;
+        stage = 'generating';
+        result = await generateDraft({ clients, env, topic, context: loaded.context, today: day, log });
+        if (!result) {
+          const reason = 'too few places passed checks';
+          skipped.push({ topic: topicKey(topic), reason });
+          plan = markSkipped(plan, topic, reason, day);
+          stage = 'saving plan';
+          await planDoc.write(plan);
+        }
+      }
+      if (!result) {
+        return skipped.length
+          ? json(200, { ok: true, status: 'skipped', skipped })
+          : json(200, { ok: true, status: 'idle', reason: 'every queued topic is published, awaiting review or skipped' });
+      }
+      const { topic, article } = result;
+      const { slug } = article;
 
       stage = 'saving';
-      if (!autoPublish(env) || hasPlaceholders(result.article)) {
-        await store.save('pending', result.article);
+      if (!autoPublish(env) || hasPlaceholders(article)) {
+        await store.save('pending', article);
         log(`draft saved: ${slug}`);
-        return json(200, { ok: true, status: 'pending-review', topic, slug });
+        return json(200, { ok: true, status: 'pending-review', topic, slug, skipped });
       }
-      await store.save('published', { ...result.article, status: 'published' });
+      await store.save('published', { ...article, status: 'published' });
       stage = 'deploying';
       const deployResult = await deploy(env.VERCEL_DEPLOY_HOOK_URL);
       log(`published ${slug}; deploy ${deployResult.triggered ? 'triggered' : 'skipped'}`);
-      return json(200, { ok: true, status: 'published', topic, slug, deploy: deployResult });
+      return json(200, { ok: true, status: 'published', topic, slug, skipped, deploy: deployResult });
     } catch (err) {
       log(`failed while ${stage}: ${errorDetail(err)}`);
       // On setup failures, list which Blob-related setting NAMES are visible (never values).

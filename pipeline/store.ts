@@ -74,12 +74,26 @@ export interface ArticleStoreOptions {
   sdk?: BlobSdk;
 }
 
-export function createArticleStore<T extends StoredArticle = StoredArticle>({ token, storeId, access = 'private', sdk = blobSdk as BlobSdk }: ArticleStoreOptions = {}): ArticleStore<T> {
+interface BlobAuth { auth: { token?: string; storeId?: string }; mode: BlobAccess }
+
+function blobAuth({ token, storeId, access = 'private' }: ArticleStoreOptions): BlobAuth {
   if (!token && !storeId) throw new StoreError(BLOB_MISSING);
   if (access !== 'private' && access !== 'public') throw new StoreError(`BLOB_ACCESS must be "private" or "public", got "${access}"`);
-  const mode: BlobAccess = access;
   // Newer Vercel projects connect stores with OIDC (BLOB_STORE_ID); older ones with a token.
-  const auth = token ? { token } : { storeId };
+  return { auth: token ? { token } : { storeId }, mode: access };
+}
+
+async function readText(sdk: BlobSdk, pathname: string, { auth, mode }: BlobAuth): Promise<string | null> {
+  const res = await sdk.get(pathname, { ...auth, access: mode, useCache: false });
+  return res?.stream ? new Response(res.stream).text() : null;
+}
+
+const writeJson = (sdk: BlobSdk, pathname: string, value: unknown, { auth, mode }: BlobAuth): Promise<unknown> =>
+  sdk.put(pathname, `${JSON.stringify(value, null, 2)}\n`, { ...auth, access: mode, contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true });
+
+export function createArticleStore<T extends StoredArticle = StoredArticle>({ sdk = blobSdk as BlobSdk, ...options }: ArticleStoreOptions = {}): ArticleStore<T> {
+  const access = blobAuth(options);
+  const { auth } = access;
 
   async function listPaths(prefix: string): Promise<string[]> {
     const paths: string[] = [];
@@ -93,14 +107,11 @@ export function createArticleStore<T extends StoredArticle = StoredArticle>({ to
   }
 
   async function read(pathname: string): Promise<T | null> {
-    const res = await sdk.get(pathname, { ...auth, access: mode, useCache: false });
-    if (!res?.stream) return null;
-    return asArticle<T>(JSON.parse(await new Response(res.stream).text()), pathname);
+    const text = await readText(sdk, pathname, access);
+    return text === null ? null : asArticle<T>(JSON.parse(text), pathname);
   }
 
-  const write = (pathname: string, article: T): Promise<unknown> => sdk.put(pathname, `${JSON.stringify(article, null, 2)}\n`, {
-    ...auth, access: mode, contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true,
-  });
+  const write = (pathname: string, article: T): Promise<unknown> => writeJson(sdk, pathname, article, access);
 
   return {
     async load(state) {
@@ -122,6 +133,28 @@ export function createArticleStore<T extends StoredArticle = StoredArticle>({ to
     discard: (state, slug) => sdk.del(pathFor(state, slug), auth),
   };
 }
+
+/** One JSON document in Blob (the editorial plan). read() is null when the document does not exist yet. */
+export interface JsonDoc {
+  read(): Promise<unknown>;
+  write(value: unknown): Promise<unknown>;
+}
+
+export function createJsonDoc(pathname: string, { sdk = blobSdk as BlobSdk, ...options }: ArticleStoreOptions = {}): JsonDoc {
+  const access = blobAuth(options);
+  return {
+    async read() {
+      const text = await readText(sdk, pathname, access);
+      return text === null ? null : JSON.parse(text);
+    },
+    write: (value) => writeJson(sdk, pathname, value, access),
+  };
+}
+
+export const PLAN_PATH = 'planner/state.json';
+
+export const planDocFromEnv = (env: Env = process.env): JsonDoc =>
+  createJsonDoc(PLAN_PATH, { token: env.BLOB_READ_WRITE_TOKEN, storeId: env.BLOB_STORE_ID, access: env.BLOB_ACCESS || 'private' });
 
 export const BLOB_MISSING = 'No Blob store credentials: neither BLOB_READ_WRITE_TOKEN nor BLOB_STORE_ID is set. Connect the Blob store to this project for Production, then redeploy';
 

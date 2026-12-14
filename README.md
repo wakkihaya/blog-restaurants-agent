@@ -27,13 +27,14 @@ npm run pipeline     # live run locally with keys from .env
 | `src/styles/site.scss` | "Mixed Media" design system (partials in `src/styles/_*.scss`) |
 | `src/types/content.ts` | Shared content types |
 | `pipeline/*.ts` | Google Maps → scored places → LLM prose → article |
-| `api/cron/pipeline.ts` + `vercel.json` | Daily Vercel Cron: generate → save to Vercel Blob → redeploy |
+| `api/cron/plan.ts` + `vercel.json` | Daily Vercel Cron: scout new topics with Gemini + Google Search → Blob `planner/state.json` |
+| `api/cron/pipeline.ts` + `vercel.json` | Vercel Cron, 4× a day: write the next topic → save to Vercel Blob → redeploy |
 | `api/drafts.ts` | Review pending drafts when `AUTO_PUBLISH=0` |
 | `.github/workflows/ci.yml` | Typecheck, test, build on every push / PR |
 
 ### Adding a city
 
-Add its neighbourhoods to `content/taxonomy.json` and their bounds plus topics to `pipeline/topics.json`. The home page, `/cities/`, `/city/<slug>/`, the finder and the footer pick it up automatically; it shows as "Coming soon" until its first guide is published.
+The planner adds cities on its own (see *Topic planner* below). To add one by hand, put its neighbourhoods in `content/taxonomy.json` and their bounds plus topics in `pipeline/topics.json`; hand-queued topics are written before scouted ones. The home page, `/cities/`, `/city/<slug>/`, the finder and the footer pick it up automatically; it shows as "Coming soon" until its first guide is published.
 
 ## Pipeline
 
@@ -45,7 +46,7 @@ topic ─▶ [Maps agent tools MCP] discover candidates + visitor insights   (pi
       ─▶ Vercel Blob articles/published/*.json ─▶ Deploy Hook ─▶ build reads Blob ─▶ live
 ```
 
-1. **Topic.** Next unpublished `{district, scenario}` in `pipeline/topics.json`.
+1. **Topic.** Next unpublished `{district, scenario}`: first `pipeline/topics.json`, then the topics the planner scouted (Blob `planner/state.json`).
 2. **Discover (MCP).** `search_places` on the Google Maps *Maps Experience agent tools* MCP (`https://mapstools.googleapis.com/mcp`) with natural-language, situation-specific queries (`mcpQueries`), biased to the district. Returns place IDs + an AI summary; the summary is split into per-place notes by its `[n]` citations. Out-of-district results are dropped. If the MCP is unavailable or finds fewer than 5 places, Places Text Search fills in.
 3. **Verify (Places API).** Place Details for each ID: rating, review count, price, hours, attributes (`allowsDogs`, `outdoorSeating`, …), up to 5 reviews. `requiredAttributes` (e.g. `allowsDogs: true` for dog guides) are hard filters.
 4. **Score.** Bayesian rating + attribute match + keyword hits in reviews *and* MCP notes + how many situation queries found the place − negative phrases ("few outlets", "no dogs").
@@ -54,12 +55,22 @@ topic ─▶ [Maps agent tools MCP] discover candidates + visitor insights   (pi
 
 **MCP notes are never written to disk.** Google's agent-tools docs say output must not be cached or stored, so notes live in memory for the writing step only (a test enforces this). Page facts come from Place Details.
 
+### Topic planner (`pipeline/scout.ts`, `pipeline/plan.ts`)
+
+`GET /api/cron/plan` runs at 09:00 and 10:00 UTC (the second run only matters if the first failed). It keeps about 10 topics queued (`PLANNER_TARGET`); when fewer are open it:
+
+1. Asks Gemini (`gemini-flash-latest`), with **Google Search grounding**, for timely topics: the season and weather there now, events and holidays in the next four weeks, recent food news. Each day it focuses on two world regions (rotating through 12), and at least half the topics must be in cities not yet covered. Only the six situations in `content/taxonomy.json` are used.
+2. Checks every new neighbourhood with Places Text Search: it must exist, be a neighbourhood-type place, and be at most 6 km across (whole cities are rejected). Its map viewport becomes the search bounds.
+3. Saves the new neighbourhoods and topics to Blob `planner/state.json`. The build adds a scouted neighbourhood to the site once it has a published guide.
+
+If that model is overloaded or takes longer than 110 s, `gemini-flash-lite-latest` answers instead (fast, but it usually skips searching, so its picks rely on the model's own knowledge); the whole call stays within 240 s. The response's `model` and `searches` fields show which happened. Writing runs never search, so a slow Gemini response can't eat into the 300 s a guide needs. A topic that yields fewer than 3 qualifying places is recorded as skipped in the plan and never retried. The plan run's response lists what it added, what it rejected and why, and the searches it ran.
+
 ### Where it runs: Vercel Cron + Vercel Blob
 
-`vercel.json` schedules `GET /api/cron/pipeline` every day at 11:00 UTC (Hobby runs it at some point in that hour). The function (`pipeline/cron.ts`):
+`vercel.json` schedules `GET /api/cron/pipeline` at 11:00, 12:00, 13:00 and 14:00 UTC, one guide per run (Hobby runs each at some point in its hour). The function (`pipeline/cron.ts`):
 
 1. Rejects anything without `Authorization: Bearer $CRON_SECRET` (Vercel adds this header itself).
-2. Skips topics already published or pending, in Blob.
+2. Skips topics already published, pending or skipped. If a topic is skipped early in the run, it tries one more.
 3. Runs the pipeline (max 300 s on Hobby), retrying the writing model on rate limits.
 4. Saves the article to Blob `articles/published/` and calls the Deploy Hook, which rebuilds the site with it.
    With `AUTO_PUBLISH=0` it saves to `articles/pending/` instead.
@@ -95,7 +106,7 @@ curl -X DELETE -H "Authorization: Bearer $CRON_SECRET" "https://<domain>/api/dra
 | `BLOB_READ_WRITE_TOKEN` | yes | Added when a Blob store is connected |
 | `VERCEL_DEPLOY_HOOK_URL` | yes | Rebuilds the site after a guide is published |
 | `GOOGLE_MAPS_API_KEY` | yes | Key with **Places API (New)** and **Maps Experience agent tools** enabled |
-| `GEMINI_API_KEY` *or* `ANTHROPIC_API_KEY` | for real prose | Gemini is used if its key is set. Without either, drafts have `[DRAFT]` placeholders and are never auto-published |
+| `GEMINI_API_KEY` *or* `ANTHROPIC_API_KEY` | for real prose | Gemini is used if its key is set. Without either, drafts have `[DRAFT]` placeholders and are never auto-published. The topic planner needs `GEMINI_API_KEY` (Google Search grounding) |
 | `GEMINI_MODEL` / `ANTHROPIC_MODEL` | no | Model override (defaults: `gemini-flash-latest`, `claude-sonnet-5-5`) |
 | `LLM_PROVIDER` | no | `gemini` or `anthropic`, to force one when both keys are set |
 | `AUTO_PUBLISH=0` | no | Hold new guides as pending drafts for review |
@@ -104,6 +115,10 @@ curl -X DELETE -H "Authorization: Bearer $CRON_SECRET" "https://<domain>/api/dra
 | `MAPS_TOOLS_API_KEY` | no | Separate key for the MCP (defaults to the Maps key) |
 | `MAPS_TOOLS_PRO=1` | no | Pro SKU: 10 results per query + `include_extended_details` |
 | `DISABLE_MAPS_MCP=1` | no | Skip the MCP, use Places Text Search only |
+| `PLANNER_TARGET` | no | Topics the planner keeps queued (default 10) |
+| `PLANNER_MODEL` | no | Model for the planner's search calls (defaults to `GEMINI_MODEL`) |
+| `PLANNER_FALLBACK_MODEL` | no | Used when that model is overloaded or slow (default `gemini-flash-lite-latest`) |
+| `DISABLE_PLANNER=1` | no | Turn the planner off; only `pipeline/topics.json` is written |
 
 ## SEO / AEO
 

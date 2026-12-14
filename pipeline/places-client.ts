@@ -5,7 +5,7 @@
 // see https://mapsplatform.google.com/maps-products/agent-tools/. This client is the
 // deterministic path used by the scheduled job; an agent-driven step can swap in an
 // MCP client with the same two functions (searchText, getDetails).
-import { isRecord, type FetchLike, type PlaceDetails, type PlaceSummary, type PlacesClient } from './types.js';
+import { isRecord, type AreaMatch, type Bounds, type FetchLike, type PlaceDetails, type PlaceSummary, type PlacesClient } from './types.js';
 
 const BASE = 'https://places.googleapis.com/v1';
 
@@ -22,6 +22,23 @@ export const DETAIL_FIELDS = [
   'reviews', 'photos', 'editorialSummary', 'allowsDogs', 'outdoorSeating', 'goodForChildren', 'servesCoffee',
   'servesBrunch', 'reservable', 'restroom', 'accessibilityOptions', 'businessStatus',
 ].join(',');
+
+export const AREA_FIELDS = 'places.id,places.displayName,places.formattedAddress,places.types,places.viewport';
+
+// Untrusted JSON from Google: build the match only from fields that have the expected shape.
+function toArea(value: unknown): AreaMatch | null {
+  if (!isRecord(value) || typeof value.id !== 'string') return null;
+  const name = isRecord(value.displayName) && typeof value.displayName.text === 'string' ? value.displayName.text : '';
+  const v = value.viewport;
+  const viewport = isRecord(v) && isRecord(v.low) && isRecord(v.high) ? (v as unknown as Bounds) : undefined;
+  return {
+    id: value.id,
+    name,
+    address: typeof value.formattedAddress === 'string' ? value.formattedAddress : '',
+    types: Array.isArray(value.types) ? value.types.filter((t): t is string => typeof t === 'string') : [],
+    ...(viewport ? { viewport } : {}),
+  };
+}
 
 export class PlacesError extends Error {
   readonly status: number;
@@ -79,6 +96,11 @@ export function createPlacesClient({ apiKey, fetchImpl = fetch, languageCode = '
         },
       });
       return Array.isArray(data.places) ? (data.places as PlaceSummary[]) : [];
+    },
+
+    async findArea(query) {
+      const data = await call('/places:searchText', { method: 'POST', fieldMask: AREA_FIELDS, body: { textQuery: query, pageSize: 1, languageCode } });
+      return Array.isArray(data.places) ? toArea(data.places[0]) : null;
     },
 
     async getDetails(placeId) {
