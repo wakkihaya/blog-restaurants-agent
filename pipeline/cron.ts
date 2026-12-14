@@ -22,9 +22,9 @@ export interface CronHandlerOptions {
 
 const errorDetail = (err: unknown): string => (err instanceof Error ? (err.stack ?? err.message) : String(err));
 
-// Topics already live (in the repo or Blob) or waiting for review.
-const doneTopics = (context: PipelineContext, pending: readonly StoredArticle[], published: readonly StoredArticle[]): Set<string> =>
-  new Set([...context.published, ...pending.map(topicKey), ...published.map(topicKey)]);
+// Topics already live or waiting for review (Blob is the only store for guides).
+const doneTopics = (pending: readonly StoredArticle[], published: readonly StoredArticle[]): Set<string> =>
+  new Set([...pending.map(topicKey), ...published.map(topicKey)]);
 
 export function createCronHandler({
   env = process.env, makeClients = liveClients, makeStore = storeFromEnv, deploy = triggerDeploy,
@@ -37,7 +37,7 @@ export function createCronHandler({
       const store = makeStore(env);
       stage = 'loading articles';
       const [context, pending, published] = await Promise.all([loadContext(), store.load('pending'), store.load('published')]);
-      const topic = nextTopic(context.topics.queue, doneTopics(context, pending, published));
+      const topic = nextTopic(context.topics.queue, doneTopics(pending, published));
       if (!topic) return json(200, { ok: true, status: 'idle', reason: 'every queued topic is published or awaiting review' });
 
       stage = 'generating';

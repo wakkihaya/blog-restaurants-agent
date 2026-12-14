@@ -18,7 +18,7 @@ npm run pipeline     # live run locally with keys from .env
 | Path | What |
 |---|---|
 | `content/taxonomy.json` | Situations and neighbourhoods (cities are derived from neighbourhoods; first listed city leads) |
-| `content/articles/*.json` | Guides kept in the repo (3 samples, `dataSource: "sample"` → banner shown) |
+| `tests/fixtures/articles/*.json` | Sample guides (fictional venues) used only by tests. Every live guide is in Vercel Blob |
 | Vercel Blob `articles/published/` | Guides published by the cron; merged in at build time |
 | `src/build.tsx` | Static build → `dist/` (HTML, compiled CSS, sitemap, llms.txt, RSS, search index) |
 | `src/pages/*.tsx` | Home, guide, guides finder, city/situation/neighbourhood hubs, methodology |
@@ -50,7 +50,7 @@ topic ─▶ [Maps agent tools MCP] discover candidates + visitor insights   (pi
 3. **Verify (Places API).** Place Details for each ID: rating, review count, price, hours, attributes (`allowsDogs`, `outdoorSeating`, …), up to 5 reviews. `requiredAttributes` (e.g. `allowsDogs: true` for dog guides) are hard filters.
 4. **Score.** Bayesian rating + attribute match + keyword hits in reviews *and* MCP notes + how many situation queries found the place − negative phrases ("few outlets", "no dogs").
 5. **Write.** The LLM (Gemini or Claude) gets FACTS (from Place Details) and RESEARCH NOTES (from the MCP) separately; numbers/hours/prices may only come from FACTS.
-6. **Publish.** The cron saves the validated JSON to Vercel Blob and calls the Deploy Hook; the build merges Blob articles with `content/articles/`. No GitHub access is needed. Placeholder copy (no writing model) is always held as a pending draft.
+6. **Publish.** The cron saves the validated JSON to Vercel Blob and calls the Deploy Hook; the build reads every guide from Blob (`articles/published/`); the repo holds no guides. No GitHub access is needed. Placeholder copy (no writing model) is always held as a pending draft.
 
 **MCP notes are never written to disk.** Google's agent-tools docs say output must not be cached or stored, so notes live in memory for the writing step only (a test enforces this). Page facts come from Place Details.
 
@@ -59,7 +59,7 @@ topic ─▶ [Maps agent tools MCP] discover candidates + visitor insights   (pi
 `vercel.json` schedules `GET /api/cron/pipeline` every day at 11:00 UTC (Hobby runs it at some point in that hour). The function (`pipeline/cron.ts`):
 
 1. Rejects anything without `Authorization: Bearer $CRON_SECRET` (Vercel adds this header itself).
-2. Skips topics already published or pending, in Blob or in `content/articles/`.
+2. Skips topics already published or pending, in Blob.
 3. Runs the pipeline (max 300 s on Hobby), retrying the writing model on rate limits.
 4. Saves the article to Blob `articles/published/` and calls the Deploy Hook, which rebuilds the site with it.
    With `AUTO_PUBLISH=0` it saves to `articles/pending/` instead.

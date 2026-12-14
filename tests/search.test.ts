@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import type { Article, Taxonomy } from '../src/types/content.js';
 import { build } from '../src/build.js';
 import { citySlug, citiesFrom, searchIndex } from '../src/lib/places.js';
-import { mergeArticles } from '../src/build/articles.js';
+import { prepareArticles } from '../src/build/articles.js';
+import { sampleBlob } from './fixtures/articles.js';
 
 const taxonomy = JSON.parse(await readFile(new URL('../content/taxonomy.json', import.meta.url), 'utf8')) as Taxonomy;
 const district = (slug: string, city: string) => ({ slug, city, country: 'X', name: slug, region: '', countryCode: 'X', blurb: '' });
@@ -24,7 +25,7 @@ test('San Francisco is the first city', () => {
 test('search index lists guides with place names, ratings and anchors', () => {
   const article = JSON.parse(JSON.stringify({ slug: 's', title: 'T', district: 'mile-end', scenario: 'rainy-day', updatedAt: '2026-12-01', heroImage: 'h',
     places: [{ id: 'p', name: 'Café X', category: 'Café', rating: 4.6, reviewCount: 10, address: '1 St' }] })) as Article;
-  const idx = searchIndex({ name: 'CT', url: 'https://x.test' } as never, mergeArticles([], [article]), taxonomy);
+  const idx = searchIndex({ name: 'CT', url: 'https://x.test' } as never, prepareArticles([article]), taxonomy);
   assert.equal(idx.guides[0].city, 'Montréal');
   assert.equal(idx.guides[0].places[0].anchor, '#p');
   assert.equal(idx.guides[0].url, 'https://x.test/guides/s/');
@@ -32,8 +33,8 @@ test('search index lists guides with place names, ratings and anchors', () => {
 
 test('build emits home finder, guides finder, city pages, cities index and search-index.json', async () => {
   const out = join(tmpdir(), `ct-search-${process.pid}`);
-  const result = await build({ outDir: out, blob: { env: {} } });
-  assert.equal(result.fromBlob, 0);
+  const result = await build({ outDir: out, blob: await sampleBlob() });
+  assert.equal(result.fromBlob, 3);
   const read = (p: string) => readFile(join(out, p), 'utf8');
 
   const home = await read('index.html');
