@@ -4,7 +4,7 @@
 # The secret is read from $CRON_SECRET, then .env, then prompted for (input hidden); it is never printed.
 set -euo pipefail
 COUNT="${1:-3}"
-BASE="${2:-https://blog-restaurants-agent-six.vercel.app}"
+BASE="${2:-https://localeatery.food}"
 if [[ -z "${CRON_SECRET:-}" && -f .env ]]; then
   CRON_SECRET="$(sed -n 's/^CRON_SECRET=//p' .env | tail -1 | tr -d "\"'")"
 fi
