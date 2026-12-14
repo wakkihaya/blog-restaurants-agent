@@ -37,14 +37,14 @@ export function HubPage({ title, eyebrow, iconName, intro, articles, taxonomy, c
   );
 }
 
-const countFor = (articles: BuiltArticle[], d: District) => articles.filter((a) => a.district === d.slug).length;
+const guidesIn = (articles: BuiltArticle[], d: District) => articles.filter((a) => a.district === d.slug);
 
-function DistrictTile({ district, guides }: { district: District; guides: number }) {
+function DistrictTile({ district, guides }: { district: District; guides: BuiltArticle[] }) {
   return (
     <a class="district" href={`/district/${district.slug}/`}>
-      <img src={img(`district-${district.slug}`, 800, 600)} alt={`Street scene in ${district.name}`} loading="lazy" width={800} height={600} />
+      <img src={guides[0]?.heroSrc ?? img(`district-${district.slug}`, 800, 600)} alt={`Street scene in ${district.name}`} loading="lazy" width={800} height={600} />
       <div class="district__body">
-        <span class="mono district__meta">{district.city} · {guides ? plural(guides, 'guide') : 'coming soon'}</span>
+        <span class="mono district__meta">{district.city} · {guides.length ? plural(guides.length, 'guide') : 'coming soon'}</span>
         <h3>{district.name}</h3>
         <p>{district.blurb}</p>
       </div>
@@ -67,7 +67,7 @@ export function CitiesIndex({ taxonomy, articles }: { taxonomy: Taxonomy; articl
             <SectionHead eyebrow={c.country} title={c.name} id={`city-${c.slug}`}>
               <a class="btn btn--ghost" href={`/city/${c.slug}/`}>{c.name} guides <Icon name="arrow" /></a>
             </SectionHead>
-            <div class="district-list">{c.districts.map((d) => <DistrictTile key={d.slug} district={d} guides={countFor(articles, d)} />)}</div>
+            <div class="district-list">{c.districts.map((d) => <DistrictTile key={d.slug} district={d} guides={guidesIn(articles, d)} />)}</div>
           </section>
         ))}
       </div>
@@ -90,7 +90,7 @@ export function CityPage({ city, taxonomy, articles }: { city: City; taxonomy: T
           {taxonomy.scenarios.map((s) => <a key={s.slug} class="chip" href={`/guides/?city=${city.slug}&scenario=${s.slug}`}><Icon name={s.icon} /> {s.short}</a>)}
         </div>
       </header>
-      <div class="wrap district-list">{city.districts.map((d) => <DistrictTile key={d.slug} district={d} guides={countFor(articles, d)} />)}</div>
+      <div class="wrap district-list">{city.districts.map((d) => <DistrictTile key={d.slug} district={d} guides={guidesIn(articles, d)} />)}</div>
       <Cards articles={list} taxonomy={taxonomy} what={`${city.name}`} />
     </>
   );

@@ -53,8 +53,8 @@ function PlaceEntry({ place, i }: { place: Place; i: number }) {
       </div>
       <div class="place__grid">
         <figure class="place__photo tape" style={`--rot:${tilt(place.id, 1.8).toFixed(2)}deg;--tape-rot:${tilt(place.name, 6).toFixed(1)}deg`}>
-          <img src={img(place.image ?? place.id, 800, 600)} alt={place.imageAlt ?? place.name} loading="lazy" width={800} height={600} />
-          <figcaption>{place.caption ?? place.name}</figcaption>
+          <img src={place.photoSrc ?? img(place.image ?? place.id, 800, 600)} alt={place.imageAlt ?? place.name} loading="lazy" width={800} height={600} />
+          <figcaption>{place.caption ?? place.name}{place.photoSrc && <PhotoCredit credit={place.photoAuthor} />}</figcaption>
         </figure>
         <Facts place={place} />
       </div>
@@ -104,12 +104,19 @@ function Hero({ article, taxonomy }: { article: BuiltArticle; taxonomy: Taxonomy
         </div>
         <div class="article-hero__art" aria-hidden="true">
           <div class="swatch" />
-          <div class="photo"><img src={img(article.heroImage, 900, 720)} alt={article.heroAlt} width={900} height={720} /></div>
+          <div class="photo"><img src={article.heroSrc} alt={article.heroAlt} width={900} height={720} fetchpriority="high" /></div>
           {article.heroCaption && <span class="caption">{article.heroCaption}</span>}
+          {article.heroCredit && <span class="photo-credit">Photo: {article.heroCredit.name}</span>}
         </div>
       </div>
     </header>
   );
+}
+
+/** Google asks for the photographer's name next to each place photo. */
+function PhotoCredit({ credit }: { credit?: { name: string; uri?: string } }) {
+  const name = credit?.name ?? 'Google Maps';
+  return <span class="photo-credit">Photo: {credit?.uri ? <a href={credit.uri} rel="noopener nofollow" target="_blank">{name}</a> : name}</span>;
 }
 
 interface ArticlePageProps { article: BuiltArticle; taxonomy: Taxonomy; related: BuiltArticle[] }

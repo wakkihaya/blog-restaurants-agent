@@ -16,15 +16,15 @@ interface HomeProps {
   upcoming: Topic[];
 }
 
-function CityCard({ city, guides, i }: { city: City; guides: number; i: number }) {
+function CityCard({ city, guides, i }: { city: City; guides: BuiltArticle[]; i: number }) {
   return (
-    <a class={`city-card reveal${guides ? '' : ' city-card--soon'}`} style={`--i:${i}`} href={`/city/${city.slug}/`}>
-      <img src={img(`city-${city.slug}`, 640, 420)} alt="" loading="lazy" width={640} height={420} />
+    <a class={`city-card reveal${guides.length ? '' : ' city-card--soon'}`} style={`--i:${i}`} href={`/city/${city.slug}/`}>
+      <img src={guides[0]?.heroSrc ?? img(`city-${city.slug}`, 640, 420)} alt="" loading="lazy" width={640} height={420} />
       <span class="city-card__body">
         <span class="mono city-card__country">{city.country}</span>
         <span class="city-card__name">{city.name}</span>
         <span class="city-card__meta">
-          {guides ? plural(guides, 'guide') : 'Coming soon'} · {plural(city.districts.length, 'neighbourhood')}
+          {guides.length ? plural(guides.length, 'guide') : 'Coming soon'} · {plural(city.districts.length, 'neighbourhood')}
         </span>
       </span>
     </a>
@@ -93,7 +93,7 @@ export function HomePage({ site, articles, taxonomy, upcoming }: HomeProps) {
             <a class="btn btn--ghost" href="/cities/">All cities <Icon name="arrow" /></a>
           </SectionHead>
           <div class="city-grid">
-            {cities.map((c, i) => <CityCard key={c.slug} city={c} guides={articlesInCity(articles, c).length} i={i} />)}
+            {cities.map((c, i) => <CityCard key={c.slug} city={c} guides={articlesInCity(articles, c)} i={i} />)}
           </div>
         </div>
       </section>

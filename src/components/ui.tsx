@@ -1,7 +1,7 @@
 // Small presentational building blocks shared by every page.
 import type { ComponentChildren } from 'preact';
 import type { ArticleContext, BuiltArticle, Place, Scenario, Taxonomy } from '../types/content.js';
-import { formatDate, img, plural, tilt } from '../lib/util.js';
+import { formatDate, plural, tilt } from '../lib/util.js';
 
 const ICONS = {
   pin: '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
@@ -57,7 +57,7 @@ export function ArticleCard({ article, ctx, variant = '', i = 0 }: { article: Bu
   const rot = variant === 'card--lead' ? -0.6 : tilt(article.slug, 1.4);
   const media = (
     <div class="card__media">
-      <img src={img(article.heroImage, 900, 600)} alt={article.heroAlt} loading="lazy" width={900} height={600} />
+      <img src={article.heroSrc} alt={article.heroAlt} loading="lazy" width={900} height={600} />
       <span class="card__label chip chip--scenario"><Icon name={ctx.scenario.icon} /> {ctx.scenario.short}</span>
     </div>
   );
