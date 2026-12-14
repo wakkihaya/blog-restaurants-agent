@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { Article, BuiltArticle, Taxonomy } from '../types/content.js';
 import { validateArticle } from '../lib/validate.js';
 import { img } from '../lib/util.js';
-import { storeFromEnv } from '../../pipeline/store.js';
+import { hasBlobCredentials, storeFromEnv } from '../../pipeline/store.js';
 
 interface BlobSource { load(state: 'published'): Promise<unknown[]> }
 
@@ -29,7 +29,7 @@ export async function loadLocalArticles(root: string, taxonomy: Taxonomy): Promi
 
 /** Articles the cron published to Blob. A bad one is skipped, never fatal, so a pipeline mistake can't take the site down. */
 export async function loadBlobArticles(taxonomy: Taxonomy, { env = process.env, makeStore = storeFromEnv, log = console.warn }: BlobOptions = {}): Promise<Article[]> {
-  if (!env.BLOB_READ_WRITE_TOKEN) return [];
+  if (!hasBlobCredentials(env)) return [];
   const items = await makeStore(env).load('published');
   return items.filter((item): item is Article => {
     const errors = validateArticle(item, taxonomy);

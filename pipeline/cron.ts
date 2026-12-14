@@ -2,7 +2,7 @@
 //   default:         saved as published, then the Deploy Hook rebuilds the site
 //   AUTO_PUBLISH=0:  saved as a pending draft; publish it with api/drafts (see README)
 import { loadContext, nextTopic, generateDraft, liveClients, topicKey, type Clients, type PipelineContext } from './run.js';
-import { storeFromEnv, triggerDeploy, type ArticleStore, type DeployResult, type StoredArticle } from './store.js';
+import { blobEnvSeen, storeFromEnv, triggerDeploy, type ArticleStore, type DeployResult, type StoredArticle } from './store.js';
 import { json, isAuthorized, safeError } from './http.js';
 import type { Env, Log } from './types.js';
 
@@ -58,7 +58,9 @@ export function createCronHandler({
       return json(200, { ok: true, status: 'published', topic, slug, deploy: deployResult });
     } catch (err) {
       log(`failed while ${stage}: ${errorDetail(err)}`);
-      return json(500, { ok: false, stage, error: safeError(err) });
+      // On setup failures, list which Blob-related setting NAMES are visible (never values).
+      const extra = stage === 'setup' ? { blobSettingsSeen: blobEnvSeen(env) } : {};
+      return json(500, { ok: false, stage, error: safeError(err), ...extra });
     }
   };
 }

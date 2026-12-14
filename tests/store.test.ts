@@ -29,7 +29,7 @@ export function fakeBlob(): BlobSdk & { files: Map<string, string> } {
 const art = (slug: string, extra: Partial<StoredArticle> = {}): StoredArticle => ({ slug, district: 'mission-district', scenario: 'rainy-day', ...extra });
 
 test('store needs a token and a valid access mode', () => {
-  assert.throws(() => createArticleStore({}), /BLOB_READ_WRITE_TOKEN/);
+  assert.throws(() => createArticleStore({}), /BLOB_READ_WRITE_TOKEN nor BLOB_STORE_ID/);
   assert.throws(() => createArticleStore({ token: 't', access: 'open' }), /private.*public/);
 });
 
@@ -64,4 +64,19 @@ test('deploy hook: skipped without URL, only api.vercel.com, errors on failure',
   const ok = await triggerDeploy('https://api.vercel.com/v1/integrations/deploy/x/y', { fetchImpl: async (_, o) => { calls.push(o?.method); return new Response('{}'); } });
   assert.deepEqual([ok.triggered, calls], [true, ['POST']]);
   await assert.rejects(triggerDeploy('https://api.vercel.com/x', { fetchImpl: async () => new Response('', { status: 500 }) }), /HTTP 500/);
+});
+
+test('OIDC auth: a store id alone is enough and is passed instead of a token', async () => {
+  const seen: unknown[] = [];
+  const sdk = { ...fakeBlob(), async list(opts: { storeId?: string; token?: string }) { seen.push(opts); return { blobs: [], hasMore: false }; } };
+  const store = createArticleStore({ storeId: 'store_123', sdk: sdk as never });
+  await store.load('published');
+  assert.deepEqual(seen.map((o) => [(o as { storeId?: string }).storeId, (o as { token?: string }).token]), [['store_123', undefined]]);
+});
+
+test('blob setup helpers report credential presence and setting names only', async () => {
+  const { hasBlobCredentials, blobEnvSeen } = await import('../pipeline/store.js');
+  assert.equal(hasBlobCredentials({}), false);
+  assert.equal(hasBlobCredentials({ BLOB_STORE_ID: 's' }), true);
+  assert.deepEqual(blobEnvSeen({ BLOB_STORE_ID: 'secret-ish', VERCEL_OIDC_TOKEN: 'x', OTHER: 'y' }), ['BLOB_STORE_ID', 'VERCEL_OIDC_TOKEN']);
 });

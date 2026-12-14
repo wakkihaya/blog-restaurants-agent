@@ -28,10 +28,10 @@ export interface StoredArticle {
 
 /** The subset of @vercel/blob the store uses, so tests can pass an in-memory stand-in. */
 export interface BlobSdk {
-  list(options: { token: string; prefix: string; cursor?: string; limit: number }): Promise<{ blobs: { pathname: string }[]; hasMore: boolean; cursor?: string }>;
-  get(pathname: string, options: { token: string; access: BlobAccess; useCache: boolean }): Promise<{ stream?: ReadableStream<Uint8Array> | null } | null>;
-  put(pathname: string, body: string, options: { token: string; access: BlobAccess; contentType: string; addRandomSuffix: boolean; allowOverwrite: boolean }): Promise<unknown>;
-  del(pathname: string, options: { token: string }): Promise<void>;
+  list(options: { token?: string; storeId?: string; prefix: string; cursor?: string; limit: number }): Promise<{ blobs: { pathname: string }[]; hasMore: boolean; cursor?: string }>;
+  get(pathname: string, options: { token?: string; storeId?: string; access: BlobAccess; useCache: boolean }): Promise<{ stream?: ReadableStream<Uint8Array> | null } | null>;
+  put(pathname: string, body: string, options: { token?: string; storeId?: string; access: BlobAccess; contentType: string; addRandomSuffix: boolean; allowOverwrite: boolean }): Promise<unknown>;
+  del(pathname: string, options: { token?: string; storeId?: string }): Promise<void>;
 }
 
 export class StoreError extends Error {
@@ -66,16 +66,20 @@ export interface ArticleStore<T extends StoredArticle = StoredArticle> {
 }
 
 export interface ArticleStoreOptions {
+  /** Read-write token (BLOB_READ_WRITE_TOKEN). */
   token?: string;
+  /** Store id for Vercel OIDC auth (BLOB_STORE_ID); the SDK reads VERCEL_OIDC_TOKEN itself. */
+  storeId?: string;
   access?: string;
   sdk?: BlobSdk;
 }
 
-export function createArticleStore<T extends StoredArticle = StoredArticle>({ token, access = 'private', sdk = blobSdk as BlobSdk }: ArticleStoreOptions = {}): ArticleStore<T> {
-  if (!token) throw new StoreError('BLOB_READ_WRITE_TOKEN is not set: connect a Blob store to the Vercel project');
+export function createArticleStore<T extends StoredArticle = StoredArticle>({ token, storeId, access = 'private', sdk = blobSdk as BlobSdk }: ArticleStoreOptions = {}): ArticleStore<T> {
+  if (!token && !storeId) throw new StoreError(BLOB_MISSING);
   if (access !== 'private' && access !== 'public') throw new StoreError(`BLOB_ACCESS must be "private" or "public", got "${access}"`);
   const mode: BlobAccess = access;
-  const auth = { token };
+  // Newer Vercel projects connect stores with OIDC (BLOB_STORE_ID); older ones with a token.
+  const auth = token ? { token } : { storeId };
 
   async function listPaths(prefix: string): Promise<string[]> {
     const paths: string[] = [];
@@ -119,8 +123,16 @@ export function createArticleStore<T extends StoredArticle = StoredArticle>({ to
   };
 }
 
+export const BLOB_MISSING = 'No Blob store credentials: neither BLOB_READ_WRITE_TOKEN nor BLOB_STORE_ID is set. Connect the Blob store to this project for Production, then redeploy';
+
+export const hasBlobCredentials = (env: Env): boolean => Boolean(env.BLOB_READ_WRITE_TOKEN || env.BLOB_STORE_ID);
+
+/** Names (never values) of Blob-related settings the runtime can see, for diagnosing setup. */
+export const blobEnvSeen = (env: Env): string[] =>
+  Object.keys(env).filter((k) => /BLOB|OIDC/.test(k)).sort();
+
 export const storeFromEnv = (env: Env = process.env): ArticleStore =>
-  createArticleStore({ token: env.BLOB_READ_WRITE_TOKEN, access: env.BLOB_ACCESS || 'private' });
+  createArticleStore({ token: env.BLOB_READ_WRITE_TOKEN, storeId: env.BLOB_STORE_ID, access: env.BLOB_ACCESS || 'private' });
 
 export type DeployResult = { triggered: true } | { triggered: false; reason: string };
 

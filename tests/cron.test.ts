@@ -95,6 +95,7 @@ test('a missing Blob store returns a readable error with the stage', async () =>
   assert.equal(res.status, 500);
   assert.equal(body.stage, 'setup');
   assert.match(body.error, /BLOB_READ_WRITE_TOKEN/);
+  assert.ok(Array.isArray(body.blobSettingsSeen));
 });
 
 test('drafts endpoint lists, shows, publishes and discards pending drafts', async () => {
