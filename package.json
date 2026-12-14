@@ -14,7 +14,8 @@
     "pipeline": "node --env-file-if-exists=.env --import tsx pipeline/run.ts",
     "pipeline:dry": "node --env-file-if-exists=.env --import tsx pipeline/run.ts --dry-run",
     "test": "node --import tsx --test --experimental-test-coverage tests/*.test.ts",
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "tsc --noEmit -p .",
+    "keywords": "node --env-file-if-exists=.env --import tsx pipeline/mine-keywords.ts"
   },
   "dependencies": {
     "@fontsource/caveat": "^5.3.1",

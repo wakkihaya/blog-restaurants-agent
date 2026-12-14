@@ -12,6 +12,7 @@ import { loadContext, nextTopic, generateDraft, liveClients, topicKey, type Clie
 import { blobEnvSeen, planDocFromEnv, storeFromEnv, triggerDeploy, type ArticleStore, type DeployResult, type JsonDoc, type StoredArticle } from './store.js';
 import { addScouted, markSkipped, openTopics, parsePlan, skippedKeys, withPlan, type PlanState } from './plan.js';
 import { scout, type ScoutResult } from './scout.js';
+import { loadKeywordBank, openKeywords, type KeywordBank } from './keywords.js';
 import { createSearchLlm, type SearchLlm } from './llm.js';
 import { json, isAuthorized, safeError } from './http.js';
 import type { Env, Log, PlacesClient } from './types.js';
@@ -69,20 +70,25 @@ interface TopUpInput extends Loaded {
   places: PlacesClient;
   today: string;
   log: Log;
+  bank?: KeywordBank;
 }
 
+const KEYWORDS_PER_SCOUT = 25;
+
 /** Scouts enough topics to reach the target; returns the updated plan and what the scout reported. */
-async function topUp({ env, llm, places, context, plan, done, today, log }: TopUpInput): Promise<{ plan: PlanState; result: ScoutResult | null }> {
+async function topUp({ env, llm, places, context, plan, done, today, log, bank }: TopUpInput): Promise<{ plan: PlanState; result: ScoutResult | null }> {
   const open = openTopics(context.topics.queue, done).length;
   const count = Math.min(planTarget(env) - open, SCOUT_BATCH);
   if (count <= 0) return { plan, result: null };
   const queued = new Set(plan.queue.map(topicKey));
-  const result = await scout({ llm, places, taxonomy: context.taxonomy, doneKeys: new Set([...done, ...queued]), count, today, log });
+  const used = new Set(plan.queue.flatMap((t) => (t.keyword ? [t.keyword] : [])));
+  const keywords = openKeywords(bank ?? (await loadKeywordBank()), used, KEYWORDS_PER_SCOUT);
+  const result = await scout({ llm, places, taxonomy: context.taxonomy, doneKeys: new Set([...done, ...queued]), count, today, keywords, log });
   return { plan: addScouted(plan, result, today), result };
 }
 
 const scoutSummary = (r: ScoutResult) => ({
-  added: r.topics.map((t) => ({ topic: topicKey(t), workingTitle: t.workingTitle, why: t.why })),
+  added: r.topics.map((t) => ({ topic: topicKey(t), workingTitle: t.workingTitle, why: t.why, ...(t.keyword ? { keyword: t.keyword } : {}) })),
   newDistricts: r.districts.map((d) => `${d.name}, ${d.city}`),
   rejected: r.rejected,
   model: r.model,

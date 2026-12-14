@@ -36,6 +36,7 @@ npm run pipeline     # live run locally with keys from .env
 
 The planner adds cities on its own (see *Topic planner* below). To add one by hand, put its neighbourhoods in `content/taxonomy.json` and their bounds plus topics in `pipeline/topics.json`; hand-queued topics are written before scouted ones. The home page, `/cities/`, `/city/<slug>/`, the finder and the footer pick it up automatically; it shows as "Coming soon" until its first guide is published.
 
+
 ## Pipeline
 
 ```
@@ -120,6 +121,20 @@ curl -X DELETE -H "Authorization: Bearer $CRON_SECRET" "https://<domain>/api/dra
 | `PLANNER_FALLBACK_MODEL` | no | Used when that model is overloaded or slow (default `gemini-flash-lite-latest`) |
 | `DISABLE_PLANNER=1` | no | Turn the planner off; only `pipeline/topics.json` is written |
 
+## Keyword bank (DataForSEO)
+
+The planner aims topics at real Google searches listed in `content/keywords.json`. The list is mined **by hand, rarely**, from what competitor food sites rank for; the cron never calls DataForSEO.
+
+```bash
+npm run keywords -- theinfatuation.com                       # dry run: prints the most it could cost
+npm run keywords -- theinfatuation.com --limit 150 --go      # mines and merges into content/keywords.json
+npm run keywords -- timeout.com --location uk --go           # us (default), uk, ca, au
+```
+
+- Uses DataForSEO Labs `ranked_keywords/live` ($0.012 per request + $0.00012 per row), with every filter applied on DataForSEO's side so only useful rows are billed: 150+ monthly searches, difficulty 45 or less, competitor in the top 30, one of our situations in the wording, a city named, no "near me".
+- At most 5 domains and 500 rows per domain per run. 150 rows cost $0.03.
+- Needs `DATAFORSEO_AUTH` (the API key from the DataForSEO dashboard) in `.env`. It isn't needed in Vercel.
+- Review the diff and commit `content/keywords.json`. Each plan run offers the planner up to 25 unclaimed searches (one per city and situation), and a topic that answers one records it as `keyword` in the plan.
 ## SEO / AEO
 
 - Quick-answer box at the top of every guide; question-phrased H2s; FAQ; comparison table.

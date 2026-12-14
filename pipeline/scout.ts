@@ -10,6 +10,7 @@ import { citySlug } from '../src/lib/places.js';
 import { topicKey, type District, type Taxonomy } from '../src/types/content.js';
 import { extractJson, type SearchLlm, type SearchSource } from './llm.js';
 import type { PlannedDistrict, PlannedTopic } from './plan.js';
+import type { KeywordRow } from './keywords.js';
 import { errorMessage, isRecord, type AreaMatch, type Bounds, type Log, type PlacesClient } from './types.js';
 
 /** World regions the scout rotates through, two a day, so coverage spreads instead of clustering. */
@@ -34,6 +35,8 @@ export interface Proposal {
   scenario: string;
   workingTitle: string;
   why: string;
+  /** One of the offered searches, when the topic answers it. */
+  keyword?: string;
 }
 
 const LIMITS = { short: 80, blurb: 140, title: 90, why: 300 } as const;
@@ -56,6 +59,7 @@ export function parseProposals(value: unknown, scenarios: ReadonlySet<string>): 
       scenario: clean(raw.scenario, LIMITS.short),
       workingTitle: clean(raw.workingTitle, LIMITS.title),
       why: clean(raw.why, LIMITS.why),
+      ...(typeof raw.keyword === 'string' && raw.keyword.trim() ? { keyword: clean(raw.keyword, LIMITS.title).toLowerCase() } : {}),
     };
     const complete = p.city && p.country && p.neighbourhood && p.blurb && p.workingTitle;
     return complete && /^[A-Z]{2}$/.test(p.countryCode) && scenarios.has(p.scenario) ? [p] : [];
@@ -78,9 +82,17 @@ export interface ScoutPromptInput {
   doneKeys: ReadonlySet<string>;
   today: string;
   count: number;
+  /** Real searches to aim topics at (volume = monthly searches). */
+  keywords?: readonly KeywordRow[];
 }
 
-export function scoutPrompt({ taxonomy, doneKeys, today, count }: ScoutPromptInput): string {
+function keywordSection(keywords: readonly KeywordRow[]): string {
+  if (!keywords.length) return '';
+  const lines = keywords.map((k) => `- "${k.keyword}" (${k.volume.toLocaleString('en')}/month, ${k.location.toUpperCase()}) -> ${k.scenario}`).join('\n');
+  return `\nSEARCHES PEOPLE ALREADY MAKE (from Google data):\n${lines}\nAim at least half the topics at one of these. Use the city or neighbourhood the search names (or, for a city-wide search, the neighbourhood in that city that best fits it), use the search's wording in workingTitle, and set "keyword" to the exact search. Other topics need a strong timely reason.\n`;
+}
+
+export function scoutPrompt({ taxonomy, doneKeys, today, count, keywords = [] }: ScoutPromptInput): string {
   const scenarios = taxonomy.scenarios.map((s) => `- ${s.slug}: ${s.label}. ${s.blurb}`).join('\n');
   const [r1, r2] = regionsFor(today);
   const month = new Date(`${today}T00:00:00Z`).toLocaleString('en', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -101,7 +113,7 @@ ${scenarios}
 
 ALREADY COVERED (do not repeat a neighbourhood + situation pair):
 ${coverageLines(taxonomy, doneKeys)}
-
+${keywordSection(keywords)}
 WHAT MAKES A GOOD TOPIC
 - Timely: the season or weather there now (rainy season, winter, heat), events, holidays, festivals or travel peaks in the next 4 weeks. Search for them.
 - Searched for: something travellers or locals actually look up (e.g. "cafés to work from in X", "late-night food in X").
@@ -110,7 +122,7 @@ WHAT MAKES A GOOD TOPIC
 - No two topics in the same neighbourhood.
 
 Return JSON only:
-{"topics":[{"city","country","countryCode"(ISO 3166-1 alpha-2),"region"(state/prefecture/province abbreviation or empty),"neighbourhood","blurb"(one concrete sentence about the neighbourhood's food streets, <=120 chars, no clichés),"scenario"(slug),"workingTitle"(e.g. "Rainy day cafés in Mile End"),"why"(the timely reason you found, one sentence)}]}`;
+{"topics":[{"city","country","countryCode"(ISO 3166-1 alpha-2),"region"(state/prefecture/province abbreviation or empty),"neighbourhood","blurb"(one concrete sentence about the neighbourhood's food streets, <=120 chars, no clichés),"scenario"(slug),"workingTitle"(e.g. "Rainy day cafés in Mile End"),"why"(the timely reason you found, one sentence),"keyword"(exact search from the list above, or empty)}]}`;
 }
 
 const AREA_TYPES = new Set([
@@ -178,6 +190,7 @@ export interface ScoutOptions {
   doneKeys: ReadonlySet<string>;
   count: number;
   today: string;
+  keywords?: readonly KeywordRow[];
   log?: Log;
 }
 
@@ -198,8 +211,9 @@ async function checkArea(places: ScoutOptions['places'], p: Proposal): Promise<C
   return { ok: true, area, bounds };
 }
 
-export async function scout({ llm, places, taxonomy, doneKeys, count, today, log = () => {} }: ScoutOptions): Promise<ScoutResult> {
-  const answer = await llm.ask(scoutPrompt({ taxonomy, doneKeys, today, count: count + 3 }));
+export async function scout({ llm, places, taxonomy, doneKeys, count, today, keywords = [], log = () => {} }: ScoutOptions): Promise<ScoutResult> {
+  const answer = await llm.ask(scoutPrompt({ taxonomy, doneKeys, today, count: count + 3, keywords }));
+  const offered = new Set(keywords.map((k) => k.keyword));
   const proposals = parseProposals(extractJson(answer.text), new Set(taxonomy.scenarios.map((s) => s.slug)));
   log(`scout (${answer.model}): ${proposals.length} proposals from ${answer.queries.length} searches (${answer.sources.length} sources): ${answer.queries.slice(0, 8).join(' | ')}`);
   if (!answer.queries.length) log('scout: warning: the model answered without searching');
@@ -225,7 +239,10 @@ export async function scout({ llm, places, taxonomy, doneKeys, count, today, log
       });
     }
     seen.add(key);
-    topics.push({ district: slug, scenario: p.scenario, workingTitle: p.workingTitle, why: p.why, addedAt: today });
+    // Only searches we offered count; anything else the model wrote is dropped.
+    const keyword = p.keyword && offered.has(p.keyword) ? p.keyword : undefined;
+    if (keyword) offered.delete(keyword);
+    topics.push({ district: slug, scenario: p.scenario, workingTitle: p.workingTitle, why: p.why, addedAt: today, ...(keyword ? { keyword } : {}) });
   }
   rejected.forEach((r) => log(`scout: rejected ${r.proposal}: ${r.reason}`));
   return { districts, topics, rejected, sources: answer.sources, queries: answer.queries, model: answer.model };

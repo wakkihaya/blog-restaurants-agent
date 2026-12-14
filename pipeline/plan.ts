@@ -18,6 +18,8 @@ export interface PlannedTopic extends Topic {
   addedAt: string;
   /** Why the scout picked it (timely signal, coverage gap); kept for review, never published. */
   why?: string;
+  /** The real Google search (from content/keywords.json) this topic answers. */
+  keyword?: string;
 }
 
 export interface SkippedTopic {
