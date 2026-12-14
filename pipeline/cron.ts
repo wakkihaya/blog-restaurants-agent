@@ -1,4 +1,4 @@
-// Weekly cron: generate the next guide and store it in Vercel Blob (no GitHub access needed).
+// Daily cron: generate the next guide and store it in Vercel Blob (no GitHub access needed).
 //   default:         saved as published, then the Deploy Hook rebuilds the site
 //   AUTO_PUBLISH=0:  saved as a pending draft; publish it with api/drafts (see README)
 import { loadContext, nextTopic, generateDraft, liveClients, topicKey, type Clients, type PipelineContext } from './run.js';

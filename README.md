@@ -27,7 +27,7 @@ npm run pipeline     # live run locally with keys from .env
 | `src/styles/site.scss` | "Mixed Media" design system (partials in `src/styles/_*.scss`) |
 | `src/types/content.ts` | Shared content types |
 | `pipeline/*.ts` | Google Maps → scored places → LLM prose → article |
-| `api/cron/pipeline.ts` + `vercel.json` | Weekly Vercel Cron: generate → save to Vercel Blob → redeploy |
+| `api/cron/pipeline.ts` + `vercel.json` | Daily Vercel Cron: generate → save to Vercel Blob → redeploy |
 | `api/drafts.ts` | Review pending drafts when `AUTO_PUBLISH=0` |
 | `.github/workflows/ci.yml` | Typecheck, test, build on every push / PR |
 
@@ -56,7 +56,7 @@ topic ─▶ [Maps agent tools MCP] discover candidates + visitor insights   (pi
 
 ### Where it runs: Vercel Cron + Vercel Blob
 
-`vercel.json` schedules `GET /api/cron/pipeline` every Monday at 11:00 UTC (Hobby runs it at some point in that hour). The function (`pipeline/cron.ts`):
+`vercel.json` schedules `GET /api/cron/pipeline` every day at 11:00 UTC (Hobby runs it at some point in that hour). The function (`pipeline/cron.ts`):
 
 1. Rejects anything without `Authorization: Bearer $CRON_SECRET` (Vercel adds this header itself).
 2. Skips topics already published or pending, in Blob or in `content/articles/`.

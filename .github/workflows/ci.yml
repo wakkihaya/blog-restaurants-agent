@@ -1,4 +1,4 @@
-# The weekly pipeline runs as a Vercel Cron job (see vercel.json / api/cron/pipeline.ts).
+# The daily pipeline runs as a Vercel Cron job (see vercel.json / api/cron/pipeline.ts).
 # This workflow typechecks, tests and builds on every push and pull request.
 name: CI
 on:

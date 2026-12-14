@@ -10,6 +10,6 @@
     }
   },
   "crons": [
-    { "path": "/api/cron/pipeline", "schedule": "0 11 * * 1" }
+    { "path": "/api/cron/pipeline", "schedule": "0 11 * * *" }
   ]
 }
