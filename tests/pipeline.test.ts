@@ -4,6 +4,7 @@ import { rm } from 'node:fs/promises';
 import { run, nextTopic } from '../pipeline/run.js';
 import { createPlacesClient, PlacesError } from '../pipeline/places-client.js';
 import { build } from '../src/build.js';
+import { sampleBlob } from './fixtures/articles.js';
 import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -20,7 +21,7 @@ test('dry run drafts a valid article from fixtures, filtering closed and low-rev
   assert.equal(article.places[0].discoveredVia, 'maps-agent-tools');
   // MCP research notes are context only and must never be persisted.
   assert.ok(!JSON.stringify(article).includes('wifi holds up on video calls'));
-  await rm(new URL('../content/drafts', import.meta.url), { recursive: true, force: true });
+  await rm(new URL('../.drafts', import.meta.url), { recursive: true, force: true });
 });
 
 test('places client requires a key and sends the field mask', async () => {
@@ -40,7 +41,7 @@ test('places client surfaces API errors', async () => {
 
 test('build emits pages, sitemap, llms.txt and parseable JSON-LD', async () => {
   const out = join(tmpdir(), `ct-build-${process.pid}`);
-  const r = await build({ outDir: out });
+  const r = await build({ outDir: out, blob: await sampleBlob() });
   assert.equal(r.articles, 3);
   const html = await readFile(join(out, 'guides/mile-end-rainy-day-cafes/index.html'), 'utf8');
   const ldMatch = html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s);

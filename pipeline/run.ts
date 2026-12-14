@@ -6,7 +6,7 @@
 //         -> [LLM]             write prose from facts + notes
 //         -> article JSON (returned; the caller decides where it goes)
 //
-//   node --import tsx pipeline/run.ts            live, writes content/drafts/<slug>.json
+//   node --import tsx pipeline/run.ts            live, writes .drafts/<slug>.json (local preview; the cron saves to Blob)
 //   node --import tsx pipeline/run.ts --dry-run  fixtures only, no network
 //
 // Env: GOOGLE_MAPS_API_KEY  key with "Places API (New)" and "Maps Experience agent tools" enabled
@@ -14,7 +14,7 @@
 //      MAPS_TOOLS_PRO=1     use Pro SKU (page_size 10, include_extended_details)
 //      DISABLE_MAPS_MCP=1   skip the MCP and use Places Text Search only
 //      GEMINI_API_KEY or ANTHROPIC_API_KEY   prose (LLM_PROVIDER to force one); without either the draft has [DRAFT] placeholders
-import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { topicKey, type Taxonomy, type Topic } from '../src/types/content.js';
@@ -43,7 +43,6 @@ const DETAIL_CONCURRENCY = 5;
 export interface PipelineContext {
   topics: TopicsFile;
   taxonomy: Taxonomy;
-  published: Set<string>;
 }
 
 export interface Clients {
@@ -61,13 +60,11 @@ export interface DraftResult {
 type TopicRef = Pick<Topic, 'district' | 'scenario'>;
 
 export async function loadContext(): Promise<PipelineContext> {
-  const [topics, taxonomy, files] = await Promise.all([
+  const [topics, taxonomy] = await Promise.all([
     readJson<TopicsFile>('pipeline/topics.json'),
     readJson<Taxonomy>('content/taxonomy.json'),
-    readdir(join(ROOT, 'content/articles')),
   ]);
-  const articles = await Promise.all(files.filter((f) => f.endsWith('.json')).map((f) => readJson<TopicRef>(`content/articles/${f}`)));
-  return { topics, taxonomy, published: new Set(articles.map(topicKey)) };
+  return { topics, taxonomy };
 }
 
 // First queued topic that is neither published nor already waiting for review.
@@ -192,17 +189,17 @@ export async function run({ dryRun = false, env = process.env, today, log = defa
   const context = await loadContext();
   const topic = dryRun
     ? context.topics.queue.find((t) => t.district === 'mile-end' && t.scenario === 'laptop-friendly')
-    : nextTopic(context.topics.queue, context.published);
+    : nextTopic(context.topics.queue, new Set());
   if (!topic) { log('queue empty — nothing to do'); return null; }
 
   const clients = dryRun ? await fixtureClients() : liveClients(env);
   const result = await generateDraft({ clients, env: dryRun ? {} : env, topic, context, today, log });
   if (!result) return null;
 
-  const out = join(ROOT, 'content/drafts', `${result.article.slug}.json`);
+  const out = join(ROOT, '.drafts', `${result.article.slug}.json`);
   await mkdir(dirname(out), { recursive: true });
   await writeFile(out, `${JSON.stringify(result.article, null, 2)}\n`);
-  log(`draft written: content/drafts/${result.article.slug}.json (${result.article.places.length} places)`);
+  log(`draft written: .drafts/${result.article.slug}.json (${result.article.places.length} places)`);
   return result.article;
 }
 

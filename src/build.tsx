@@ -16,11 +16,11 @@ import { articlesInCity, citiesFrom, searchIndex } from './lib/places.js';
 import { articleLd, collectionLd, websiteLd } from './lib/schema.js';
 import { cityCrumbs, districtCrumbs, hubDescription, scenarioCrumbs } from './lib/seo.js';
 import { ctxFor } from './components/ui.js';
-import { loadBlobArticles, loadLocalArticles, mergeArticles, relatedFor, type BlobOptions } from './build/articles.js';
+import { loadBlobArticles, prepareArticles, relatedFor, type BlobOptions } from './build/articles.js';
 import { llmsFull, llmsTxt, robots, rss, sitemap, type PageEntry } from './build/feeds.js';
 import { LOGO_SVG, WEB_MANIFEST, renderFaviconIco, renderIconPng } from './build/favicon.js';
 
-export { loadBlobArticles, mergeArticles } from './build/articles.js';
+export { loadBlobArticles, prepareArticles } from './build/articles.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = async <T,>(rel: string): Promise<T> => JSON.parse(await readFile(join(ROOT, rel), 'utf8')) as T;
@@ -113,9 +113,9 @@ export async function build({ outDir = join(ROOT, 'dist'), blob }: { outDir?: st
   const site = await readJson<SiteConfig>('site.config.json');
   const taxonomy = await readJson<Taxonomy>('content/taxonomy.json');
   const { queue } = await readJson<{ queue: Topic[] }>('pipeline/topics.json');
-  const [local, remote] = await Promise.all([loadLocalArticles(ROOT, taxonomy), loadBlobArticles(taxonomy, blob)]);
+  const remote = await loadBlobArticles(taxonomy, blob);
   // Every guide is bylined by the site desk (also renames older Blob guides).
-  const articles = mergeArticles(local, remote).map((a) => ({ ...a, author: site.author.name }));
+  const articles = prepareArticles(remote).map((a) => ({ ...a, author: site.author.name }));
   const done = new Set(articles.map(topicKey));
   const upcoming = queue.filter((t) => !done.has(topicKey(t))).slice(0, 3);
   const ctx: Ctx = { site, taxonomy, articles, outDir, pages: [], latest: newest(articles, new Date().toISOString().slice(0, 10)) };

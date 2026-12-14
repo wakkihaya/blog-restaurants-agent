@@ -1,16 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import type { Article, SiteConfig, Taxonomy } from '../src/types/content.js';
 import { validateArticle } from '../src/lib/validate.js';
 import { articleLd } from '../src/lib/schema.js';
-import { loadBlobArticles, mergeArticles, relatedFor } from '../src/build/articles.js';
+import { loadBlobArticles, prepareArticles, relatedFor } from '../src/build/articles.js';
+import { sampleArticles } from './fixtures/articles.js';
 
 const readJson = async <T>(rel: string): Promise<T> => JSON.parse(await readFile(new URL(rel, import.meta.url), 'utf8')) as T;
 const taxonomy = await readJson<Taxonomy>('../content/taxonomy.json');
 const site = await readJson<SiteConfig>('../site.config.json');
-const dir = new URL('../content/articles/', import.meta.url);
-const articles: Article[] = await Promise.all((await readdir(dir)).map(async (f) => JSON.parse(await readFile(new URL(f, dir), 'utf8')) as Article));
+const articles: Article[] = await sampleArticles();
 
 for (const a of articles) {
   test(`${a.slug} passes validation`, () => assert.deepEqual(validateArticle(a, taxonomy), []));
@@ -42,14 +42,14 @@ test('build merges Blob-published articles and skips invalid ones', async () => 
   assert.deepEqual(remote.map((a) => a.slug), ['from-blob']);
   assert.equal(warnings.length, 1);
   assert.deepEqual(await loadBlobArticles(taxonomy, { env: {} }), []);
-  const merged = mergeArticles([good], [{ ...good, title: 'Blob wins' }]);
+  const merged = prepareArticles([good, { ...good, title: 'Later copy wins' }]);
   assert.equal(merged.length, 1);
-  assert.equal(merged[0].title, 'Blob wins');
+  assert.equal(merged[0].title, 'Later copy wins');
   assert.ok(merged[0].heroImageUrl);
 });
 
 test('related guides prefer the same neighbourhood, then the same situation', () => {
-  const built = mergeArticles(articles, []);
+  const built = prepareArticles(articles);
   const [first] = built;
   const twin = { ...first, slug: 'twin', scenario: 'late-night' };
   const related = relatedFor(first, [...built, twin]);

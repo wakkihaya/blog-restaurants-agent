@@ -1,4 +1,4 @@
-// Turn ranked Place Details into an article draft (same JSON shape as content/articles).
+// Turn ranked Place Details into an article draft (same JSON shape the cron saves to Vercel Blob).
 // Facts come from Google Maps only; the language model writes prose around them.
 import type { District, Methodology, Scenario, Topic } from '../src/types/content.js';
 import { extractJson } from './llm.js';
