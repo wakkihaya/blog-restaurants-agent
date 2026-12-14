@@ -1,0 +1,9 @@
+/* ---------- District strip ---------- */
+.district-list { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 1.5rem; }
+.district { position: relative; border-radius: var(--radius); overflow: hidden; min-height: 280px; display: flex; align-items: end; text-decoration: none; color: var(--torn); isolation: isolate; }
+.district img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; filter: saturate(0.75); transition: transform 600ms var(--ease); }
+.district::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 30%, rgba(44,44,44,.85)); z-index: -1; }
+.district:hover img { transform: scale(1.04); }
+.district__body { padding: 1.5rem; }
+.district__body h3 { color: var(--torn); margin: 0 0 0.2rem; font-size: 1.5rem; }
+.district__body p { margin: 0; font-size: 0.88rem; opacity: 0.9; }

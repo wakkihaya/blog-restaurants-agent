@@ -2,37 +2,47 @@
 
 Niche, situation-first food guides: **one district × one situation** per article ("Rainy day cafés in Mile End", "Dog-friendly brunch in Kitsilano", "Eating alone in Shimokitazawa"), ranked from Google Maps data.
 
-Zero dependencies — Node 20+ only.
+TypeScript + Preact (server-rendered to static HTML, no client framework) + SCSS. Node 22+.
 
 ```bash
+npm install
 npm run dev          # build + serve at http://localhost:4321
 npm test             # tests + coverage
+npm run typecheck    # tsc --noEmit
 npm run pipeline:dry # draft a guide from fixtures (no API calls)
-npm run pipeline     # live run locally: needs GOOGLE_MAPS_API_KEY (+ GEMINI_API_KEY or ANTHROPIC_API_KEY)
+npm run pipeline     # live run locally with keys from .env
 ```
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `content/articles/*.json` | Published guides (3 samples, `dataSource: "sample"` → banner shown) |
-| `content/taxonomy.json` | Situations and districts |
-| `src/build.mjs` | Static build → `dist/` |
-| `src/templates/` | Layout, home, article, hub pages |
-| `src/lib/schema.mjs` | JSON-LD (Article, ItemList, FAQPage, BreadcrumbList, CollectionPage) |
-| `src/styles/site.css` | "Mixed Media" design system from `design.md` |
-| `pipeline/` | Scheduled Google Maps → draft job |
-| `api/cron/pipeline.mjs` + `vercel.json` | Weekly Vercel Cron: draft → PR for editor review |
-| `.github/workflows/ci.yml` | Tests + build on every push / PR |
+| `content/taxonomy.json` | Situations and neighbourhoods (cities are derived from neighbourhoods; first listed city leads) |
+| `content/articles/*.json` | Guides kept in the repo (3 samples, `dataSource: "sample"` → banner shown) |
+| Vercel Blob `articles/published/` | Guides published by the cron; merged in at build time |
+| `src/build.tsx` | Static build → `dist/` (HTML, compiled CSS, sitemap, llms.txt, RSS, search index) |
+| `src/pages/*.tsx` | Home, guide, guides finder, city/situation/neighbourhood hubs, methodology |
+| `src/components/*.tsx` | Layout (head/SEO), finder, cards, icons, mini map |
+| `src/lib/` | JSON-LD, validation, geography and formatting helpers |
+| `src/styles/site.scss` | "Mixed Media" design system (partials in `src/styles/_*.scss`) |
+| `src/types/content.ts` | Shared content types |
+| `pipeline/*.ts` | Google Maps → scored places → LLM prose → article |
+| `api/cron/pipeline.ts` + `vercel.json` | Weekly Vercel Cron: generate → save to Vercel Blob → redeploy |
+| `api/drafts.ts` | Review pending drafts when `AUTO_PUBLISH=0` |
+| `.github/workflows/ci.yml` | Typecheck, test, build on every push / PR |
+
+### Adding a city
+
+Add its neighbourhoods to `content/taxonomy.json` and their bounds plus topics to `pipeline/topics.json`. The home page, `/cities/`, `/city/<slug>/`, the finder and the footer pick it up automatically; it shows as "Coming soon" until its first guide is published.
 
 ## Pipeline
 
 ```
-topic ─▶ [Maps agent tools MCP] discover candidates + visitor insights   (pipeline/discover.mjs)
-      ─▶ [Places API (New)]     Place Details per candidate = the facts  (pipeline/places-client.mjs)
-      ─▶ [score]                hard requirements, rating, situation fit (pipeline/score.mjs)
-      ─▶ [Gemini or Claude]     prose from facts, insights as context    (pipeline/draft.mjs, llm.mjs)
-      ─▶ GitHub API: branch + content/drafts/*.json + PR → editor → content/articles/
+topic ─▶ [Maps agent tools MCP] discover candidates + visitor insights   (pipeline/discover.ts)
+      ─▶ [Places API (New)]     Place Details per candidate = the facts  (pipeline/places-client.ts)
+      ─▶ [score]                hard requirements, rating, situation fit (pipeline/score.ts)
+      ─▶ [Gemini or Claude]     prose from facts, insights as context    (pipeline/draft.ts, llm.ts)
+      ─▶ Vercel Blob articles/published/*.json ─▶ Deploy Hook ─▶ build reads Blob ─▶ live
 ```
 
 1. **Topic.** Next unpublished `{district, scenario}` in `pipeline/topics.json`.
@@ -40,37 +50,57 @@ topic ─▶ [Maps agent tools MCP] discover candidates + visitor insights   (pi
 3. **Verify (Places API).** Place Details for each ID: rating, review count, price, hours, attributes (`allowsDogs`, `outdoorSeating`, …), up to 5 reviews. `requiredAttributes` (e.g. `allowsDogs: true` for dog guides) are hard filters.
 4. **Score.** Bayesian rating + attribute match + keyword hits in reviews *and* MCP notes + how many situation queries found the place − negative phrases ("few outlets", "no dogs").
 5. **Write.** The LLM (Gemini or Claude) gets FACTS (from Place Details) and RESEARCH NOTES (from the MCP) separately; numbers/hours/prices may only come from FACTS.
-6. **Draft → PR.** The cron function commits the validated JSON to a `pipeline/<district>--<scenario>` branch and opens a PR. Topics with an open draft PR are skipped next week.
+6. **Publish.** The cron saves the validated JSON to Vercel Blob and calls the Deploy Hook; the build merges Blob articles with `content/articles/`. No GitHub access is needed. Placeholder copy (no writing model) is always held as a pending draft.
 
 **MCP notes are never written to disk.** Google's agent-tools docs say output must not be cached or stored, so notes live in memory for the writing step only (a test enforces this). Page facts come from Place Details.
 
-### Where it runs: Vercel Cron
+### Where it runs: Vercel Cron + Vercel Blob
 
-`vercel.json` schedules `GET /api/cron/pipeline` every Monday at 11:00 UTC (Hobby runs it at some point in that hour). The function (`pipeline/cron.mjs`):
+`vercel.json` schedules `GET /api/cron/pipeline` every Monday at 11:00 UTC (Hobby runs it at some point in that hour). The function (`pipeline/cron.ts`):
 
 1. Rejects anything without `Authorization: Bearer $CRON_SECRET` (Vercel adds this header itself).
-2. Skips topics already published or waiting in an open `pipeline/*` PR.
-3. Runs the pipeline (max 300 s on Hobby) and opens the draft PR through the GitHub API.
+2. Skips topics already published or pending, in Blob or in `content/articles/`.
+3. Runs the pipeline (max 300 s on Hobby), retrying the writing model on rate limits.
+4. Saves the article to Blob `articles/published/` and calls the Deploy Hook, which rebuilds the site with it.
+   With `AUTO_PUBLISH=0` it saves to `articles/pending/` instead.
 
-The Vercel project settings come from `vercel.json` (build `npm run build`, output `dist`, preset Other). Merging the PR redeploys the site.
+A failed run answers `{"ok":false,"stage":"…","error":"…"}` to the authorized caller (key-like text removed); full details are in the function logs.
 
-To trigger a run by hand:
+Trigger runs by hand (reads `CRON_SECRET` from `.env`, or prompts):
 
 ```bash
-curl -H "Authorization: Bearer $CRON_SECRET" https://<your-domain>/api/cron/pipeline
+scripts/trigger-runs.sh 3
 ```
 
-### Environment variables (Vercel → Project → Settings → Environment Variables, Production)
+### Reviewing drafts (only with `AUTO_PUBLISH=0`)
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" https://<domain>/api/drafts                       # list
+curl -H "Authorization: Bearer $CRON_SECRET" "https://<domain>/api/drafts?slug=<slug>"         # read one
+curl -X POST -H "Authorization: Bearer $CRON_SECRET" "https://<domain>/api/drafts?slug=<slug>" # publish + redeploy
+curl -X DELETE -H "Authorization: Bearer $CRON_SECRET" "https://<domain>/api/drafts?slug=<slug>" # discard
+```
+
+### One-time Vercel setup
+
+1. **Storage → Create → Blob**, connect it to this project (adds `BLOB_READ_WRITE_TOKEN` for Production *and* builds). Choose **Private**.
+2. **Settings → Git → Deploy Hooks**: create one for `main`, save the URL as `VERCEL_DEPLOY_HOOK_URL`.
+3. Add the other variables below, then redeploy.
+
+### Environment variables (Vercel → Project → Settings → Environment Variables; copy `.env.example` to `.env` for local runs)
 
 | Env | Needed | What |
 |---|---|---|
-| `CRON_SECRET` | yes | Random string of 16+ characters; Vercel sends it with cron calls |
-| `GITHUB_TOKEN` | yes | Fine-grained PAT for this repo only: **Contents** and **Pull requests** read/write |
+| `CRON_SECRET` | yes | Random string, e.g. `openssl rand -hex 32`; Vercel sends it with cron calls |
+| `BLOB_READ_WRITE_TOKEN` | yes | Added when a Blob store is connected |
+| `VERCEL_DEPLOY_HOOK_URL` | yes | Rebuilds the site after a guide is published |
 | `GOOGLE_MAPS_API_KEY` | yes | Key with **Places API (New)** and **Maps Experience agent tools** enabled |
-| `GEMINI_API_KEY` *or* `ANTHROPIC_API_KEY` | for real prose | Gemini is used if its key is set. Without either, drafts have `[DRAFT]` placeholders |
+| `GEMINI_API_KEY` *or* `ANTHROPIC_API_KEY` | for real prose | Gemini is used if its key is set. Without either, drafts have `[DRAFT]` placeholders and are never auto-published |
 | `GEMINI_MODEL` / `ANTHROPIC_MODEL` | no | Model override (defaults: `gemini-flash-latest`, `claude-sonnet-5-5`) |
 | `LLM_PROVIDER` | no | `gemini` or `anthropic`, to force one when both keys are set |
-| `GITHUB_REPO` | no | `owner/name`; defaults to Vercel's linked repo |
+| `AUTO_PUBLISH=0` | no | Hold new guides as pending drafts for review |
+| `ADMIN_SECRET` | no | Separate secret for `/api/drafts` (defaults to `CRON_SECRET`) |
+| `BLOB_ACCESS` | no | `private` (default) or `public`, matching the store |
 | `MAPS_TOOLS_API_KEY` | no | Separate key for the MCP (defaults to the Maps key) |
 | `MAPS_TOOLS_PRO=1` | no | Pro SKU: 10 results per query + `include_extended_details` |
 | `DISABLE_MAPS_MCP=1` | no | Skip the MCP, use Places Text Search only |

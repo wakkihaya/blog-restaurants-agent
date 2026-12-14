@@ -1,0 +1,16 @@
+/* ---------- Header ---------- */
+.site-header {
+  position: sticky; top: 0; z-index: var(--z-nav);
+  background: color-mix(in srgb, var(--kraft) 94%, transparent);
+  backdrop-filter: blur(8px);
+  color: var(--torn);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+}
+.site-header__inner { display: flex; align-items: center; gap: 1.5rem; min-height: 4rem; }
+.brand { display: flex; align-items: baseline; gap: 0.6rem; text-decoration: none; color: var(--torn); }
+.brand__mark { font-weight: 700; font-size: 1.2rem; letter-spacing: -0.02em; }
+.brand__note { font-family: var(--hand); font-size: 1.15rem; color: var(--tape); transform: rotate(-3deg); }
+.nav { margin-left: auto; display: flex; gap: 0.25rem; flex-wrap: wrap; }
+.nav a { font-size: 0.875rem; font-weight: 500; letter-spacing: 0.01em; text-decoration: none; padding: 0.45rem 0.85rem; border-radius: 999px; transition: background-color 200ms var(--ease); }
+.nav a:hover { background: rgba(250, 250, 245, 0.16); }
+.nav a[aria-current="page"] { background: var(--torn); color: var(--charcoal); font-weight: 700; }

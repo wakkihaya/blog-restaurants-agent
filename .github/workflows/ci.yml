@@ -1,5 +1,5 @@
-# The weekly pipeline runs as a Vercel Cron job (see vercel.json / api/cron/pipeline.mjs).
-# This workflow only tests and builds on every push and pull request, including draft PRs from the cron.
+# The weekly pipeline runs as a Vercel Cron job (see vercel.json / api/cron/pipeline.ts).
+# This workflow typechecks, tests and builds on every push and pull request.
 name: CI
 on:
   push:
@@ -12,6 +12,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
       - run: npm test
       - run: npm run build

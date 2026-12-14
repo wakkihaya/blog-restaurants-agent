@@ -1,0 +1,8 @@
+/* ---------- Motion ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal { opacity: 0; transform: translateY(16px); transition: opacity 420ms var(--ease), transform 420ms var(--ease); transition-delay: calc(var(--i, 0) * 80ms); }
+  .reveal.is-in { opacity: 1; transform: translateY(0); }
+  .card.reveal.is-in { transform: rotate(var(--rot, 0deg)); }
+  .card.reveal.is-in:hover { transform: rotate(0deg) translateY(-4px); }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }

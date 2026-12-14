@@ -1,0 +1,21 @@
+@use 'mixins' as *;
+
+@include tablet {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .aside { position: static; grid-template-columns: 1fr 1fr; }
+}
+
+@include phone {
+  h1 { font-size: 1.9rem; }
+  // Keep navigation reachable on phones: a single scrollable row instead of hiding it.
+  .site-header__inner { flex-wrap: wrap; }
+  .nav { margin-left: 0; width: 100%; flex-wrap: nowrap; overflow-x: auto; }
+  .nav a { white-space: nowrap; }
+  .article-hero__grid, .place__grid, .about-grid, .footer-grid, .district-list, .finder { grid-template-columns: 1fr; }
+  .feature-grid { grid-template-columns: 1fr; }
+  .feature-grid .card, .related .feature-grid .card { grid-column: 1 / -1 !important; margin-top: 0 !important; }
+  .reviews, .aside { grid-template-columns: 1fr; }
+  .method { grid-template-columns: 1fr 1fr; }
+  .place__rank { font-size: 2.6rem; }
+  .answer-box { padding: 1.5rem; }
+}

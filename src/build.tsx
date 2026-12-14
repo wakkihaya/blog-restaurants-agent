@@ -1,0 +1,132 @@
+// Static site build: content (repo + Vercel Blob) -> dist/ HTML, CSS and feeds.
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import type { VNode } from 'preact';
+import { render } from 'preact-render-to-string';
+import * as sass from 'sass';
+import type { BuiltArticle, SiteConfig, Taxonomy, Topic } from './types/content.js';
+import { topicKey } from './types/content.js';
+import { Layout, type PageMeta } from './components/layout.js';
+import { HomePage } from './pages/home.js';
+import { ArticlePage } from './pages/article.js';
+import { GuidesPage } from './pages/guides.js';
+import { AboutPage, CitiesIndex, CityPage, HubPage } from './pages/hubs.js';
+import { articlesInCity, citiesFrom, searchIndex } from './lib/places.js';
+import { articleLd, collectionLd, websiteLd } from './lib/schema.js';
+import { ctxFor } from './components/ui.js';
+import { loadBlobArticles, loadLocalArticles, mergeArticles, relatedFor, type BlobOptions } from './build/articles.js';
+import { llmsFull, llmsTxt, robots, rss, sitemap, type PageEntry } from './build/feeds.js';
+
+export { loadBlobArticles, mergeArticles } from './build/articles.js';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const readJson = async <T,>(rel: string): Promise<T> => JSON.parse(await readFile(join(ROOT, rel), 'utf8')) as T;
+
+const LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#B5854B"/><path d="M14 46V18h22" fill="none" stroke="#FAFAF5" stroke-width="7" stroke-linecap="round"/><circle cx="44" cy="40" r="8" fill="#D94F4F"/></svg>';
+
+interface Ctx { site: SiteConfig; taxonomy: Taxonomy; articles: BuiltArticle[]; outDir: string; pages: PageEntry[]; latest: string }
+
+async function emit(ctx: Ctx, page: PageMeta, body: VNode, lastmod: string): Promise<void> {
+  const html = `<!DOCTYPE html>${render(<Layout site={ctx.site} taxonomy={ctx.taxonomy} page={page}>{body}</Layout>)}`;
+  const file = join(ctx.outDir, page.path, 'index.html');
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(file, html);
+  ctx.pages.push({ path: page.path, lastmod });
+}
+
+const newest = (list: BuiltArticle[], fallback: string): string => list[0]?.updatedAt ?? fallback;
+
+async function emitGuides(ctx: Ctx): Promise<void> {
+  const { site, taxonomy, articles } = ctx;
+  for (const a of articles) {
+    const path = `/guides/${a.slug}/`;
+    const { district, scenario } = ctxFor(a, taxonomy);
+    await emit(ctx, {
+      path, title: a.seoTitle || a.title, description: a.description, ogType: 'article', image: a.heroImageUrl,
+      published: a.publishedAt, modified: a.updatedAt, sample: a.dataSource === 'sample', jsonLd: articleLd(site, a, { district, scenario, path }),
+    }, <ArticlePage article={a} taxonomy={taxonomy} related={relatedFor(a, articles)} />, a.updatedAt);
+  }
+}
+
+async function emitHubs(ctx: Ctx): Promise<void> {
+  const { site, taxonomy, articles, latest } = ctx;
+  for (const s of taxonomy.scenarios) {
+    const path = `/scenario/${s.slug}/`;
+    const list = articles.filter((a) => a.scenario === s.slug);
+    const title = `${s.label}: where to eat and drink`;
+    await emit(ctx, { path, title, description: s.blurb, jsonLd: collectionLd(site, { name: title, description: s.blurb, path, articles: list }) },
+      <HubPage title={title} eyebrow="Situation" iconName={s.icon} intro={s.blurb} articles={list} taxonomy={taxonomy}
+        crumbs={[{ name: 'Home', path: '/' }, { name: s.short, path }]} />, newest(list, latest));
+  }
+  for (const d of taxonomy.districts) {
+    const path = `/district/${d.slug}/`;
+    const list = articles.filter((a) => a.district === d.slug);
+    const title = `${d.name}, ${d.city}: situational food guides`;
+    const cityPath = `/city/${citiesFrom({ ...taxonomy, districts: [d] })[0].slug}/`;
+    await emit(ctx, { path, title, description: d.blurb, jsonLd: collectionLd(site, { name: title, description: d.blurb, path, articles: list }) },
+      <HubPage title={title} eyebrow={`${d.city}, ${d.country}`} iconName="pin" intro={d.blurb} articles={list} taxonomy={taxonomy}
+        crumbs={[{ name: 'Home', path: '/' }, { name: d.city, path: cityPath }, { name: d.name, path }]} />, newest(list, latest));
+  }
+  for (const c of citiesFrom(taxonomy)) {
+    const path = `/city/${c.slug}/`;
+    const list = articlesInCity(articles, c);
+    const title = `${c.name} food guides by neighbourhood and situation`;
+    const description = `Where to eat and drink in ${c.name}, neighbourhood by neighbourhood: ${c.districts.map((d) => d.name).join(', ')}.`;
+    await emit(ctx, { path, title, description, jsonLd: collectionLd(site, { name: title, description, path, articles: list }) },
+      <CityPage city={c} taxonomy={taxonomy} articles={articles} />, newest(list, latest));
+  }
+}
+
+async function writeFeeds(ctx: Ctx): Promise<void> {
+  const { site, taxonomy, articles, outDir } = ctx;
+  await Promise.all([
+    writeFile(join(outDir, 'sitemap.xml'), sitemap(site, ctx.pages)),
+    writeFile(join(outDir, 'robots.txt'), robots(site)),
+    writeFile(join(outDir, 'llms.txt'), llmsTxt(site, articles, taxonomy)),
+    writeFile(join(outDir, 'llms-full.txt'), llmsFull(site, articles, taxonomy)),
+    writeFile(join(outDir, 'rss.xml'), rss(site, articles)),
+    writeFile(join(outDir, 'search-index.json'), JSON.stringify(searchIndex(site, articles, taxonomy))),
+  ]);
+}
+
+async function writeAssets(outDir: string): Promise<void> {
+  await mkdir(join(outDir, 'assets'), { recursive: true });
+  const { css } = sass.compile(join(ROOT, 'src/styles/site.scss'), { style: 'compressed' });
+  await writeFile(join(outDir, 'assets/site.css'), css);
+  await writeFile(join(outDir, 'assets/logo.svg'), LOGO);
+}
+
+export interface BuildResult { pages: number; articles: number; fromBlob: number }
+
+export async function build({ outDir = join(ROOT, 'dist'), blob }: { outDir?: string; blob?: BlobOptions } = {}): Promise<BuildResult> {
+  const site = await readJson<SiteConfig>('site.config.json');
+  const taxonomy = await readJson<Taxonomy>('content/taxonomy.json');
+  const { queue } = await readJson<{ queue: Topic[] }>('pipeline/topics.json');
+  const [local, remote] = await Promise.all([loadLocalArticles(ROOT, taxonomy), loadBlobArticles(taxonomy, blob)]);
+  const articles = mergeArticles(local, remote);
+  const done = new Set(articles.map(topicKey));
+  const upcoming = queue.filter((t) => !done.has(topicKey(t))).slice(0, 3);
+  const ctx: Ctx = { site, taxonomy, articles, outDir, pages: [], latest: newest(articles, new Date().toISOString().slice(0, 10)) };
+
+  await rm(outDir, { recursive: true, force: true });
+  await writeAssets(outDir);
+  await emit(ctx, { path: '/', title: site.name, description: site.description, jsonLd: websiteLd(site), image: articles[0]?.heroImageUrl },
+    <HomePage site={site} articles={articles} taxonomy={taxonomy} upcoming={upcoming} />, ctx.latest);
+  await emitGuides(ctx);
+  await emitHubs(ctx);
+  await emit(ctx, { path: '/guides/', title: 'Find a guide: search by city, neighbourhood or place', description: `Search every ${site.name} guide by city, neighbourhood, situation or place name.` },
+    <GuidesPage articles={articles} taxonomy={taxonomy} />, ctx.latest);
+  await emit(ctx, { path: '/cities/', title: 'Cities and neighbourhoods', description: 'Every city and neighbourhood with situational restaurant and café guides.' },
+    <CitiesIndex taxonomy={taxonomy} articles={articles} />, ctx.latest);
+  await emit(ctx, { path: '/about/', title: 'How we pick places', description: `How ${site.name} builds each guide from Google Maps data.` },
+    <AboutPage site={site} />, ctx.latest);
+  await writeFeeds(ctx);
+  return { pages: ctx.pages.length, articles: articles.length, fromBlob: remote.length };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  build()
+    .then((r) => process.stdout.write(`Built ${r.pages} pages (${r.articles} guides, ${r.fromBlob} from Vercel Blob) -> dist/\n`))
+    .catch((err: unknown) => { process.stderr.write(`${err instanceof Error ? err.message : String(err)}\n`); process.exitCode = 1; });
+}

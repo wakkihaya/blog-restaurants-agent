@@ -1,0 +1,134 @@
+// Article storage on Vercel Blob, so publishing needs no GitHub access.
+//
+//   articles/published/<slug>.json  read by the site build
+//   articles/pending/<slug>.json    drafts waiting for review (only when AUTO_PUBLISH=0)
+//
+// Env: BLOB_READ_WRITE_TOKEN  added automatically when a Blob store is connected to the Vercel project
+//      BLOB_ACCESS            'private' (default) or 'public'; must match the store's access setting
+import * as blobSdk from '@vercel/blob';
+import { isRecord, type Env, type FetchLike } from './types.js';
+
+export type ArticleState = 'pending' | 'published';
+export type BlobAccess = 'private' | 'public';
+
+export const PREFIX: Readonly<Record<ArticleState, string>> = Object.freeze({ pending: 'articles/pending/', published: 'articles/published/' });
+const SLUG = /^[a-z0-9-]{1,120}$/;
+
+/** The fields the store and its callers rely on; the rest of the article passes through untouched. */
+export interface StoredArticle {
+  slug: string;
+  district: string;
+  scenario: string;
+  title?: string;
+  status?: string;
+  publishedAt?: string;
+  updatedAt?: string;
+  places?: ReadonlyArray<{ name?: string }>;
+}
+
+/** The subset of @vercel/blob the store uses, so tests can pass an in-memory stand-in. */
+export interface BlobSdk {
+  list(options: { token: string; prefix: string; cursor?: string; limit: number }): Promise<{ blobs: { pathname: string }[]; hasMore: boolean; cursor?: string }>;
+  get(pathname: string, options: { token: string; access: BlobAccess; useCache: boolean }): Promise<{ stream?: ReadableStream<Uint8Array> | null } | null>;
+  put(pathname: string, body: string, options: { token: string; access: BlobAccess; contentType: string; addRandomSuffix: boolean; allowOverwrite: boolean }): Promise<unknown>;
+  del(pathname: string, options: { token: string }): Promise<void>;
+}
+
+export class StoreError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'StoreError';
+  }
+}
+
+export function assertSlug(slug: string | undefined | null): string {
+  if (!slug || !SLUG.test(slug)) throw new StoreError(`invalid slug "${slug}"`);
+  return slug;
+}
+
+const pathFor = (state: string, slug: string | undefined | null): string => {
+  if (!Object.hasOwn(PREFIX, state)) throw new StoreError(`unknown state "${state}"`);
+  return `${PREFIX[state as ArticleState]}${assertSlug(slug)}.json`;
+};
+
+// Blob content is JSON this store wrote; a non-object means the blob is corrupt.
+function asArticle<T extends StoredArticle>(value: unknown, pathname: string): T {
+  if (!isRecord(value)) throw new StoreError(`${pathname} does not contain a JSON object`);
+  return value as unknown as T;
+}
+
+export interface ArticleStore<T extends StoredArticle = StoredArticle> {
+  load(state: ArticleState): Promise<T[]>;
+  read(state: ArticleState, slug: string): Promise<T | null>;
+  save(state: ArticleState, article: T): Promise<unknown>;
+  publish(slug: string, options?: { today?: string }): Promise<T>;
+  discard(state: ArticleState, slug: string): Promise<void>;
+}
+
+export interface ArticleStoreOptions {
+  token?: string;
+  access?: string;
+  sdk?: BlobSdk;
+}
+
+export function createArticleStore<T extends StoredArticle = StoredArticle>({ token, access = 'private', sdk = blobSdk as BlobSdk }: ArticleStoreOptions = {}): ArticleStore<T> {
+  if (!token) throw new StoreError('BLOB_READ_WRITE_TOKEN is not set: connect a Blob store to the Vercel project');
+  if (access !== 'private' && access !== 'public') throw new StoreError(`BLOB_ACCESS must be "private" or "public", got "${access}"`);
+  const mode: BlobAccess = access;
+  const auth = { token };
+
+  async function listPaths(prefix: string): Promise<string[]> {
+    const paths: string[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await sdk.list({ ...auth, prefix, cursor, limit: 1000 });
+      paths.push(...page.blobs.map((b) => b.pathname).filter((p) => p.endsWith('.json')));
+      cursor = page.hasMore ? page.cursor : undefined;
+    } while (cursor);
+    return paths;
+  }
+
+  async function read(pathname: string): Promise<T | null> {
+    const res = await sdk.get(pathname, { ...auth, access: mode, useCache: false });
+    if (!res?.stream) return null;
+    return asArticle<T>(JSON.parse(await new Response(res.stream).text()), pathname);
+  }
+
+  const write = (pathname: string, article: T): Promise<unknown> => sdk.put(pathname, `${JSON.stringify(article, null, 2)}\n`, {
+    ...auth, access: mode, contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true,
+  });
+
+  return {
+    async load(state) {
+      const paths = await listPaths(PREFIX[state]);
+      return (await Promise.all(paths.map(read))).filter((a): a is Awaited<T> => a !== null);
+    },
+    read: (state, slug) => read(pathFor(state, slug)),
+    save: (state, article) => write(pathFor(state, article.slug), article),
+
+    // Moves a reviewed draft to published: writes the new copy first, then removes the pending one.
+    async publish(slug, { today = new Date().toISOString().slice(0, 10) } = {}) {
+      const draft = await read(pathFor('pending', slug));
+      if (!draft) throw new StoreError(`no pending draft "${slug}"`);
+      const article: T = { ...draft, status: 'published', publishedAt: today, updatedAt: today };
+      await write(pathFor('published', slug), article);
+      await sdk.del(pathFor('pending', slug), auth);
+      return article;
+    },
+    discard: (state, slug) => sdk.del(pathFor(state, slug), auth),
+  };
+}
+
+export const storeFromEnv = (env: Env = process.env): ArticleStore =>
+  createArticleStore({ token: env.BLOB_READ_WRITE_TOKEN, access: env.BLOB_ACCESS || 'private' });
+
+export type DeployResult = { triggered: true } | { triggered: false; reason: string };
+
+// Vercel Deploy Hook: rebuilds production so the build picks up newly published articles.
+export async function triggerDeploy(hookUrl: string | undefined, { fetchImpl = fetch }: { fetchImpl?: FetchLike } = {}): Promise<DeployResult> {
+  if (!hookUrl) return { triggered: false, reason: 'VERCEL_DEPLOY_HOOK_URL is not set' };
+  if (!hookUrl.startsWith('https://api.vercel.com/')) throw new StoreError('VERCEL_DEPLOY_HOOK_URL must start with https://api.vercel.com/');
+  const res = await fetchImpl(hookUrl, { method: 'POST' });
+  if (!res.ok) throw new StoreError(`deploy hook failed with HTTP ${res.status}`);
+  return { triggered: true };
+}

@@ -4,13 +4,27 @@
   "private": true,
   "description": "Niche, scenario-first restaurant & cafe guides built from Google Maps data.",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "build": "node src/build.mjs",
-    "serve": "node src/serve.mjs",
-    "dev": "node src/build.mjs && node src/serve.mjs",
-    "pipeline": "node --env-file-if-exists=.env pipeline/run.mjs",
-    "pipeline:dry": "node --env-file-if-exists=.env pipeline/run.mjs --dry-run",
-    "test": "node --test --experimental-test-coverage tests/*.test.mjs"
+    "build": "tsx src/build.tsx",
+    "serve": "tsx src/serve.ts",
+    "dev": "npm run build && npm run serve",
+    "pipeline": "node --env-file-if-exists=.env --import tsx pipeline/run.ts",
+    "pipeline:dry": "node --env-file-if-exists=.env --import tsx pipeline/run.ts --dry-run",
+    "test": "node --import tsx --test --experimental-test-coverage tests/*.test.ts",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@vercel/blob": "^2.9.0",
+    "preact": "^11.3.0",
+    "preact-render-to-string": "^6.8.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "sass": "^1.109.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2"
   }
 }

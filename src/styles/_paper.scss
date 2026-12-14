@@ -1,0 +1,17 @@
+/* ---------- Torn paper + tape ---------- */
+.torn-top { position: relative; }
+.torn-top::before {
+  content: ""; position: absolute; left: 0; right: 0; top: -22px; height: 24px;
+  background: var(--torn-edge) center / 100% 100% no-repeat;
+}
+.tape { position: relative; }
+.tape::before {
+  content: ""; position: absolute; top: -14px; left: 50%; width: 110px; height: 30px;
+  transform: translateX(-50%) rotate(var(--tape-rot, -4deg));
+  background: color-mix(in srgb, var(--tape) 82%, transparent);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  clip-path: polygon(3% 0, 97% 4%, 100% 22%, 96% 46%, 100% 72%, 97% 100%, 2% 96%, 0 70%, 4% 44%, 0 18%);
+  z-index: 2; pointer-events: none;
+}
+.tape--corner::before { left: 12px; top: -10px; width: 86px; transform: rotate(-32deg); }
+.pin { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f08a8a, var(--red) 55%, #8f2a2a); box-shadow: 1px 3px 4px rgba(0,0,0,.3); z-index: 3; }

@@ -4,7 +4,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
-    "api/**/*.mjs": {
+    "api/**/*.ts": {
       "maxDuration": 300,
       "includeFiles": "{content,pipeline}/**/*.json"
     }

@@ -1,0 +1,18 @@
+// Small pieces that used to be inline styles in the templates.
+@use 'mixins' as *;
+
+.section-pad { padding-bottom: var(--section-gap); }
+.section--torn { background: var(--torn); }
+
+.hub-hero__lede { font-size: 1.08rem; }
+.hub-hero__eyebrow { display: block; margin-top: 0.75rem; }
+.hub-hero__actions { margin-top: 1rem; align-items: center; }
+.article-hero__chips { margin-bottom: 1.25rem; }
+.review__foot { justify-content: space-between; }
+.district__meta { color: var(--tape); }
+.empty p { margin-inline: auto; }
+.step p { margin: 0.6rem 0 0; }
+.city-groups { display: grid; gap: var(--space-lg); }
+
+.footer-brand { font-size: 2rem; color: var(--tape); margin: 0; }
+.footer-about { opacity: 0.8; font-size: 0.92rem; }

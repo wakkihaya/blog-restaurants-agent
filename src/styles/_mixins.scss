@@ -1,0 +1,14 @@
+// Breakpoints shared by every partial.
+$bp-tablet: 1024px;
+$bp-phone: 767px;
+
+@mixin tablet { @media (max-width: $bp-tablet) { @content; } }
+@mixin phone { @media (max-width: $bp-phone) { @content; } }
+
+// Paper card surface used by finder, city cards and steps.
+@mixin paper-surface($radius: var(--radius)) {
+  background: var(--torn);
+  border: 1px solid var(--line);
+  border-radius: $radius;
+  box-shadow: var(--shadow);
+}

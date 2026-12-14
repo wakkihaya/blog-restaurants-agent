@@ -1,0 +1,197 @@
+// Turn ranked Place Details into an article draft (same JSON shape as content/articles).
+// Facts come from Google Maps only; the language model writes prose around them.
+import type { District, Methodology, Scenario, Topic } from '../src/types/content.js';
+import { extractJson } from './llm.js';
+import {
+  errorMessage, isRecord,
+  type DraftArticle, type DraftPlace, type Llm, type PlaceDetails, type Prose, type ProsePlace, type RankedEntry,
+} from './types.js';
+
+const PRICE: Readonly<Record<string, number>> = { PRICE_LEVEL_FREE: 1, PRICE_LEVEL_INEXPENSIVE: 1, PRICE_LEVEL_MODERATE: 2, PRICE_LEVEL_EXPENSIVE: 3, PRICE_LEVEL_VERY_EXPENSIVE: 4 };
+const KIND: Readonly<Record<string, string>> = { cafe: 'cafe', coffee_shop: 'cafe', tea_house: 'cafe', bakery: 'bakery', bar: 'bar', pub: 'bar' };
+const ATTRS: ReadonlyArray<readonly [string, string]> = [
+  ['allowsDogs', 'Allows dogs'], ['outdoorSeating', 'Outdoor seating'], ['goodForChildren', 'Kid-friendly'],
+  ['reservable', 'Reservations'], ['restroom', 'Restroom'], ['servesBrunch', 'Brunch'],
+];
+
+type DistrictLike = Pick<District, 'name' | 'city'>;
+type ScenarioLike = Pick<Scenario, 'label'>;
+
+const slugify = (s: string): string => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+export const priceSymbol = (level: string | undefined, currency = '$'): string => currency.repeat((level && PRICE[level]) || 2);
+
+export function hoursSummary(place: PlaceDetails): string {
+  const lines = place.regularOpeningHours?.weekdayDescriptions;
+  if (!lines?.length) return 'Check Google Maps for hours';
+  const uniq = new Set(lines.map((l) => l.split(': ')[1]));
+  return uniq.size === 1 ? `Daily ${[...uniq][0]}` : lines.slice(0, 2).join('; ') + '…';
+}
+
+export interface PlaceFormat {
+  currency: string;
+  retrievedAt: string;
+}
+
+export function toArticlePlace({ place, discovery, score, hits }: RankedEntry, { currency, retrievedAt }: PlaceFormat): DraftPlace {
+  const name = place.displayName?.text ?? 'Unknown';
+  return {
+    id: slugify(name),
+    googlePlaceId: place.id,
+    name,
+    kind: (place.primaryType && KIND[place.primaryType]) || 'restaurant',
+    category: place.primaryTypeDisplayName?.text ?? 'Restaurant',
+    rating: place.rating,
+    reviewCount: place.userRatingCount,
+    priceLevel: priceSymbol(place.priceLevel, currency),
+    address: place.shortFormattedAddress ?? place.formattedAddress,
+    hours: hoursSummary(place),
+    lat: place.location?.latitude,
+    lng: place.location?.longitude,
+    mapsUri: place.googleMapsUri,
+    attributes: ATTRS.filter(([k]) => place[k] === true).map(([, label]) => label),
+    fitScore: score,
+    signalHits: hits,
+    discoveredVia: discovery?.source ?? 'places-text-search',
+    retrievedAt,
+    // Google requires author attribution alongside review text; keep it verbatim.
+    reviews: (place.reviews ?? []).slice(0, 2).map((r) => ({
+      author: r.authorAttribution?.displayName ?? 'Google user',
+      authorUri: r.authorAttribution?.uri,
+      rating: r.rating,
+      relativeTime: r.relativePublishTimeDescription ?? '',
+      text: r.text?.text ?? r.originalText?.text ?? '',
+    })),
+    image: `${slugify(name)}-photo`,
+    photoName: place.photos?.[0]?.name, // fetch via /v1/{photoName}/media at render time; don't cache long-term
+  };
+}
+
+/** The slice of a draft place the prompt needs. */
+export type PromptPlace = Partial<Omit<DraftPlace, 'reviews'>> & Pick<DraftPlace, 'id' | 'googlePlaceId' | 'name'> & { reviews: readonly { text: string }[] };
+
+export interface PromptInput {
+  district: DistrictLike;
+  scenario: ScenarioLike;
+  places: readonly PromptPlace[];
+  researchNotes?: ReadonlyMap<string, readonly string[]>;
+}
+
+// Model call: returns the editorial fields. Falls back to plain templated copy without a key.
+// researchNotes (Map placeId -> string[]) are MCP agent-tools summaries: used as context
+// for the writer only, never persisted, and never a source for numbers/hours/prices.
+export function buildPrompt({ district, scenario, places, researchNotes = new Map() }: PromptInput): string {
+  const facts = places.map(({ reviews, ...p }) => ({ ...p, reviewExcerpts: reviews.map((r) => r.text) }));
+  const notes = places
+    .map((p) => [p.id, researchNotes.get(p.googlePlaceId) ?? []] as const)
+    .filter(([, n]) => n.length)
+    .map(([id, n]) => `- ${id}: ${n.join(' ')}`)
+    .join('\n');
+  return `You write for Corner Table, a hyper-local food guide. Write a guide for "${scenario.label}" in ${district.name}, ${district.city}.
+
+RULES
+- FACTS (JSON) is the only source for ratings, review counts, hours, prices, addresses and attributes. Never invent any of these.
+- RESEARCH NOTES describe what visitors say about each place for this situation. Use them to decide what to emphasise and to explain why a place fits "${scenario.label}". Write in your own words: never copy a sentence, never take numbers, hours or prices from them, and phrase anything not confirmed in FACTS as what visitors report.
+- Plain, specific, warm. No clichés ("hidden gem", "elevate", "nestled", "seamless").
+- Answer-engine friendly: the quickAnswer must stand alone and name the top 3 places with one concrete reason each.
+
+Return JSON only: {"title","description"(<=160 chars),"quickAnswer"(2-3 sentences),"intro":[2 paragraphs],
+"places":{"<id>":{"whyItFits":[2 short paragraphs],"tip","bestFor"(<=5 words),"caption"(<=5 words)}},
+"faq":[4 {"q","a"} phrased the way people search],"closing":{"heading","body":[2 paragraphs]}}
+
+FACTS: ${JSON.stringify(facts)}
+
+RESEARCH NOTES:
+${notes || '(none)'}`;
+}
+
+export interface ProseInput {
+  topic: Pick<Topic, 'workingTitle'>;
+  district: DistrictLike;
+  scenario: ScenarioLike;
+  places: readonly DraftPlace[];
+  researchNotes?: ReadonlyMap<string, readonly string[]>;
+}
+
+// Model output is untrusted. Only the object shape is checked here; the assembled
+// article goes through validateArticle before it is returned to any caller.
+function asProse(value: unknown): Prose {
+  if (!isRecord(value)) throw new SyntaxError('model JSON is not an object');
+  return value as unknown as Prose;
+}
+
+const isJsonFailure = (err: unknown): boolean => err instanceof SyntaxError || /no JSON object/.test(errorMessage(err));
+
+// llm: { provider, generate(prompt) } from ./llm.ts, or null for template copy.
+// One retry on unparseable JSON; anything else fails the run loudly.
+export async function writeProse({ topic, district, scenario, places, researchNotes }: ProseInput, { llm }: { llm?: Llm | null } = {}): Promise<Prose> {
+  if (!llm) return templateProse({ topic, district, scenario, places });
+  const prompt = buildPrompt({ district, scenario, places, researchNotes });
+  try {
+    return asProse(extractJson(await llm.generate(prompt)));
+  } catch (err) {
+    if (!isJsonFailure(err)) throw err;
+    return asProse(extractJson(await llm.generate(`${prompt}\n\nYour previous reply was not valid JSON. Reply with the JSON object only.`)));
+  }
+}
+
+function templateProse({ topic, district, scenario, places }: ProseInput): Prose {
+  const top = places.slice(0, 3).map((p) => p.name);
+  const label = scenario.label.toLowerCase();
+  return {
+    title: `${topic.workingTitle}: ${places.length} places worth it`,
+    description: `${places.length} ${district.name} spots for ${label}, ranked from Google Maps ratings and reviews.`.slice(0, 160),
+    quickAnswer: `For ${label} in ${district.name}, start with ${top.join(', ')}. Each has a ${Math.min(...places.map((p) => p.rating ?? Number.NaN))}+ Google rating.`,
+    intro: [`[DRAFT] Intro for ${topic.workingTitle}.`, '[DRAFT] Why this situation needs its own list.'],
+    places: Object.fromEntries(places.map((p) => [p.id, {
+      whyItFits: [`[DRAFT] Reviews mention: ${p.signalHits.join(', ') || 'n/a'}.`], tip: '[DRAFT] tip', bestFor: '[DRAFT]', caption: p.name,
+    }])),
+    faq: [{ q: `What is the best place in ${district.name} for ${label}?`, a: `${top[0]}.` }, { q: '[DRAFT]', a: '[DRAFT]' }],
+    closing: { heading: 'Which one should you pick?', body: ['[DRAFT]'] },
+  };
+}
+
+export type DraftStats = Omit<Methodology, 'summary' | 'walkRadius'>;
+
+export interface AssembleInput {
+  topic: Pick<Topic, 'workingTitle'>;
+  district: Pick<District, 'slug' | 'name'>;
+  scenario: Pick<Scenario, 'slug' | 'label' | 'short'>;
+  places: readonly DraftPlace[];
+  prose: Prose;
+  stats: DraftStats;
+  today: string;
+}
+
+export function assembleArticle({ topic, district, scenario, places, prose, stats, today }: AssembleInput): DraftArticle {
+  return {
+    slug: slugify(topic.workingTitle).split('-').slice(0, 8).join('-'),
+    dataSource: 'google-places',
+    status: 'draft',
+    title: prose.title,
+    description: prose.description,
+    keywords: [],
+    scenario: scenario.slug,
+    district: district.slug,
+    publishedAt: today,
+    updatedAt: today,
+    author: 'Corner Table Desk',
+    readingMinutes: Math.max(4, Math.round(places.length * 1.2)),
+    heroImage: `${district.slug}-${scenario.slug}`,
+    heroAlt: `${scenario.label} in ${district.name}`,
+    heroCaption: `${district.name}, ${scenario.short.toLowerCase()}`,
+    quickAnswer: prose.quickAnswer,
+    intro: prose.intro,
+    methodology: {
+      summary: `We searched Google Maps inside ${district.name}, kept places with a ${stats.minRating}+ rating and ${stats.minReviews}+ reviews, and scored each on situation-specific attributes and review mentions.`,
+      ...stats,
+      walkRadius: '15-minute',
+      signals: stats.signals,
+    },
+    places: places.map((p) => {
+      const written: Partial<ProsePlace> | undefined = prose.places[p.id]; // the model may skip a place
+      return { ...p, scenarioPhrase: scenario.label.toLowerCase(), imageAlt: p.name, caption: p.name, ...written };
+    }),
+    faq: prose.faq,
+    closing: prose.closing,
+  };
+}

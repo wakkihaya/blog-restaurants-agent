@@ -1,0 +1,137 @@
+// Shared content shapes: taxonomy, articles and site config.
+
+export interface Scenario {
+  slug: string;
+  label: string;
+  short: string;
+  icon: string;
+  blurb: string;
+}
+
+export interface District {
+  slug: string;
+  name: string;
+  city: string;
+  region: string;
+  country: string;
+  countryCode: string;
+  blurb: string;
+}
+
+export interface Taxonomy {
+  scenarios: Scenario[];
+  districts: District[];
+}
+
+export interface City {
+  slug: string;
+  name: string;
+  country: string;
+  districts: District[];
+}
+
+export interface Review {
+  author: string;
+  rating: number;
+  relativeTime: string;
+  text: string;
+}
+
+export interface Place {
+  id: string;
+  name: string;
+  kind?: string;
+  category: string;
+  rating: number;
+  reviewCount: number;
+  priceLevel: string;
+  priceNote?: string;
+  address: string;
+  hours: string;
+  lat: number;
+  lng: number;
+  attributes?: string[];
+  fitScore?: number;
+  scenarioPhrase?: string;
+  whyItFits: string[];
+  tip?: string;
+  bestFor: string;
+  image?: string;
+  imageAlt?: string;
+  caption?: string;
+  retrievedAt?: string;
+  reviews: Review[];
+  mapsUri?: string;
+  discoveredVia?: 'maps-agent-tools' | 'places-text-search';
+}
+
+export interface Methodology {
+  summary: string;
+  placesScanned: number;
+  reviewsRead: number;
+  minRating: number;
+  minReviews: number;
+  walkRadius: string;
+  signals: string[];
+}
+
+export interface Faq {
+  q: string;
+  a: string;
+}
+
+export type DataSource = 'sample' | 'google-places';
+export type ArticleStatus = 'draft' | 'published';
+
+export interface Article {
+  slug: string;
+  dataSource?: DataSource;
+  status?: ArticleStatus;
+  title: string;
+  seoTitle?: string;
+  description: string;
+  keywords?: string[];
+  scenario: string;
+  district: string;
+  publishedAt: string;
+  updatedAt: string;
+  author?: string;
+  readingMinutes?: number;
+  heroImage: string;
+  heroAlt: string;
+  heroCaption?: string;
+  quickAnswer: string;
+  intro: string[];
+  methodology: Methodology;
+  places: Place[];
+  faq: Faq[];
+  closing: { heading: string; body: string[] };
+}
+
+/** An article ready to render: hero image URL resolved. */
+export interface BuiltArticle extends Article {
+  heroImageUrl: string;
+}
+
+export interface SiteConfig {
+  name: string;
+  tagline: string;
+  description: string;
+  url: string;
+  locale: string;
+  author: { name: string; url: string };
+  publisher: { name: string; logo: string };
+}
+
+export interface ArticleContext {
+  scenario: Scenario;
+  district: District;
+}
+
+export interface Topic {
+  district: string;
+  scenario: string;
+  workingTitle: string;
+}
+
+export const topicKey = (t: { district: string; scenario: string }): string => `${t.district}:${t.scenario}`;
