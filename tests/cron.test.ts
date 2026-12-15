@@ -10,6 +10,7 @@ import { fixtureClients, type Clients } from '../pipeline/run.js';
 import type { Env, Llm } from '../pipeline/types.js';
 import type { StoredArticle } from '../pipeline/store.js';
 import { fakeBlob } from './store.test.js';
+import { createRunLog, type RunLog } from '../pipeline/runs.js';
 
 const req = (auth: string | null, url = 'https://x/api/cron/pipeline', method = 'GET'): Request =>
   new Request(url, { method, headers: auth ? { authorization: auth } : {} });
@@ -31,8 +32,9 @@ const fakeLlm: Llm = {
 
 let fixtures: Clients;
 test.before(async () => { fixtures = await fixtureClients(); });
-const setup = (env: Env = {}, { noLlm = false, searchLlm = null as SearchLlm | null, clients = undefined as Clients | undefined } = {}) => {
+const setup = (env: Env = {}, { noLlm = false, searchLlm = null as SearchLlm | null, clients = undefined as Clients | undefined, runLog = undefined as RunLog | undefined } = {}) => {
   const sdk = fakeBlob();
+  const runs = runLog ?? createRunLog({ token: 't', sdk });
   const deploys: (string | undefined)[] = [];
   const options = {
     env: { CRON_SECRET: 'abc', BLOB_READ_WRITE_TOKEN: 't', VERCEL_DEPLOY_HOOK_URL: 'https://api.vercel.com/hook', ...env },
@@ -41,11 +43,13 @@ const setup = (env: Env = {}, { noLlm = false, searchLlm = null as SearchLlm | n
     makePlanDoc: (e: Env) => createJsonDoc(PLAN_PATH, { token: e.BLOB_READ_WRITE_TOKEN, sdk }),
     makeSearchLlm: () => searchLlm,
     deploy: async (url: string | undefined) => { deploys.push(url); return { triggered: true } as const; },
+    makeRunLog: () => runs,
     today: () => '2026-12-14',
+    now: () => Date.parse('2026-12-14T11:00:00.000Z'),
     log: quiet,
   };
   const plan = createJsonDoc(PLAN_PATH, { token: 't', sdk });
-  return { sdk, deploys, handler: createCronHandler(options), planHandler: createPlanHandler(options), store: createArticleStore({ token: 't', sdk }), plan };
+  return { sdk, deploys, runs, handler: createCronHandler(options), planHandler: createPlanHandler(options), store: createArticleStore({ token: 't', sdk }), plan };
 };
 
 test('auth requires a configured secret and an exact bearer match', () => {
@@ -191,4 +195,60 @@ test('once the repo queue is used up, a plan run feeds the writing run a new nei
   assert.equal(article.district, 'gracia');
   assert.ok(article.places.every((p) => !p.priceLevel.includes('$')), 'Spanish guide uses euro price symbols');
   assert.equal(parsePlan(await plan.read()).districts[0].slug, 'gracia');
+});
+
+test('every writing run leaves a finished record with its result', async () => {
+  const { handler, runs } = setup();
+  const body = await (await handler(req('Bearer abc'))).json();
+  const [run] = await runs.recent(5);
+  assert.equal(run.job, 'pipeline');
+  assert.equal(run.state, 'finished');
+  assert.equal(run.startedAt, '2026-12-14T11:00:00.000Z');
+  assert.equal(run.httpStatus, 200);
+  assert.deepEqual(run.result, body);
+});
+
+test('a skipped run records which topics were skipped', async () => {
+  const { handler, runs } = setup({}, { clients: emptyClients });
+  await handler(req('Bearer abc'));
+  const [run] = await runs.recent(5);
+  const result = run.result as { status: string; skipped: { topic: string }[] };
+  assert.equal(result.status, 'skipped');
+  assert.equal(result.skipped.length, 2);
+});
+
+test('a failed run records the stage and the error', async () => {
+  const { runs } = setup();
+  const handler = createCronHandler({ env: { CRON_SECRET: 'abc' }, makeRunLog: () => runs, log: quiet });
+  await handler(req('Bearer abc'));
+  const [run] = await runs.recent(5);
+  assert.equal(run.httpStatus, 500);
+  assert.equal((run.result as { stage: string }).stage, 'setup');
+});
+
+test('a run is recorded as running before it starts work, so a timed-out run still shows up', async () => {
+  const writes: string[] = [];
+  const base = createRunLog({ token: 't', sdk: fakeBlob() });
+  const spy: RunLog = { ...base, write: async (r) => { writes.push(r.state); return base.write(r); } };
+  const { handler } = setup({}, { runLog: spy });
+  await handler(req('Bearer abc'));
+  assert.deepEqual(writes, ['running', 'finished']);
+});
+
+test('the plan run is recorded too', async () => {
+  const { planHandler, runs } = setup();
+  await planHandler(req('Bearer abc'));
+  const [run] = await runs.recent(5);
+  assert.equal(run.job, 'plan');
+  assert.equal((run.result as { status: string }).status, 'disabled');
+});
+
+test('unauthorized calls leave no record, and a broken record store never fails the run', async () => {
+  const { handler, runs } = setup();
+  await handler(req('Bearer nope'));
+  assert.equal((await runs.recent(5)).length, 0);
+
+  const broken: RunLog = { write: async () => { throw new Error('blob down'); }, recent: async () => [] };
+  const res = await setup({}, { runLog: broken }).handler(req('Bearer abc'));
+  assert.equal((await res.json()).status, 'published');
 });

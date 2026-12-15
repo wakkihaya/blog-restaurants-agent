@@ -74,37 +74,40 @@ export interface ArticleStoreOptions {
   sdk?: BlobSdk;
 }
 
-interface BlobAuth { auth: { token?: string; storeId?: string }; mode: BlobAccess }
+export interface BlobAuth { auth: { token?: string; storeId?: string }; mode: BlobAccess }
 
-function blobAuth({ token, storeId, access = 'private' }: ArticleStoreOptions): BlobAuth {
+export function blobAuth({ token, storeId, access = 'private' }: ArticleStoreOptions): BlobAuth {
   if (!token && !storeId) throw new StoreError(BLOB_MISSING);
   if (access !== 'private' && access !== 'public') throw new StoreError(`BLOB_ACCESS must be "private" or "public", got "${access}"`);
   // Newer Vercel projects connect stores with OIDC (BLOB_STORE_ID); older ones with a token.
   return { auth: token ? { token } : { storeId }, mode: access };
 }
 
-async function readText(sdk: BlobSdk, pathname: string, { auth, mode }: BlobAuth): Promise<string | null> {
+export async function readText(sdk: BlobSdk, pathname: string, { auth, mode }: BlobAuth): Promise<string | null> {
   const res = await sdk.get(pathname, { ...auth, access: mode, useCache: false });
   return res?.stream ? new Response(res.stream).text() : null;
 }
 
-const writeJson = (sdk: BlobSdk, pathname: string, value: unknown, { auth, mode }: BlobAuth): Promise<unknown> =>
+export const writeJson = (sdk: BlobSdk, pathname: string, value: unknown, { auth, mode }: BlobAuth): Promise<unknown> =>
   sdk.put(pathname, `${JSON.stringify(value, null, 2)}\n`, { ...auth, access: mode, contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true });
+
+/** Every .json pathname under a prefix, following list pages. */
+export async function listJsonPaths(sdk: BlobSdk, prefix: string, { auth }: BlobAuth): Promise<string[]> {
+  const paths: string[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await sdk.list({ ...auth, prefix, cursor, limit: 1000 });
+    paths.push(...page.blobs.map((b) => b.pathname).filter((p) => p.endsWith('.json')));
+    cursor = page.hasMore ? page.cursor : undefined;
+  } while (cursor);
+  return paths;
+}
 
 export function createArticleStore<T extends StoredArticle = StoredArticle>({ sdk = blobSdk as BlobSdk, ...options }: ArticleStoreOptions = {}): ArticleStore<T> {
   const access = blobAuth(options);
   const { auth } = access;
 
-  async function listPaths(prefix: string): Promise<string[]> {
-    const paths: string[] = [];
-    let cursor: string | undefined;
-    do {
-      const page = await sdk.list({ ...auth, prefix, cursor, limit: 1000 });
-      paths.push(...page.blobs.map((b) => b.pathname).filter((p) => p.endsWith('.json')));
-      cursor = page.hasMore ? page.cursor : undefined;
-    } while (cursor);
-    return paths;
-  }
+  const listPaths = (prefix: string): Promise<string[]> => listJsonPaths(sdk, prefix, access);
 
   async function read(pathname: string): Promise<T | null> {
     const text = await readText(sdk, pathname, access);

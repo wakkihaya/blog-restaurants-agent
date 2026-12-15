@@ -30,6 +30,7 @@ npm run pipeline     # live run locally with keys from .env
 | `api/cron/plan.ts` + `vercel.json` | Daily Vercel Cron: scout new topics with Gemini + Google Search → Blob `planner/state.json` |
 | `api/cron/pipeline.ts` + `vercel.json` | Vercel Cron, 4× a day: write the next topic → save to Vercel Blob → redeploy |
 | `api/drafts.ts` | Review pending drafts when `AUTO_PUBLISH=0` |
+| `api/runs.ts` | Read what recent cron runs did (Blob `runs/`) |
 | `.github/workflows/ci.yml` | Typecheck, test, build on every push / PR |
 
 ### Adding a city
@@ -84,6 +85,18 @@ Trigger runs by hand (reads `CRON_SECRET` from `.env`, or prompts):
 scripts/trigger-runs.sh 3
 ```
 
+### Checking what the crons did
+
+Vercel's Hobby plan keeps runtime logs for one hour, so each cron run also saves a record to Blob
+`runs/<start time>-<job>.json`. The record is written as `running` before the run does any work, so a
+run that hits the 300 s limit still shows up, stuck at `running`. When the run ends, the record is
+replaced with the HTTP status and the JSON the run returned: `published`, `skipped` with the topics
+and reasons, `idle`, or the failing `stage` and its error.
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" "https://<domain>/api/runs?limit=10"   # newest first, max 100
+```
+
 ### Reviewing drafts (only with `AUTO_PUBLISH=0`)
 
 ```bash
@@ -111,7 +124,7 @@ curl -X DELETE -H "Authorization: Bearer $CRON_SECRET" "https://<domain>/api/dra
 | `GEMINI_MODEL` / `ANTHROPIC_MODEL` | no | Model override (defaults: `gemini-flash-latest`, `claude-sonnet-5-5`) |
 | `LLM_PROVIDER` | no | `gemini` or `anthropic`, to force one when both keys are set |
 | `AUTO_PUBLISH=0` | no | Hold new guides as pending drafts for review |
-| `ADMIN_SECRET` | no | Separate secret for `/api/drafts` (defaults to `CRON_SECRET`) |
+| `ADMIN_SECRET` | no | Separate secret for `/api/drafts` and `/api/runs` (defaults to `CRON_SECRET`) |
 | `BLOB_ACCESS` | no | `private` (default) or `public`, matching the store |
 | `MAPS_TOOLS_API_KEY` | no | Separate key for the MCP (defaults to the Maps key) |
 | `MAPS_TOOLS_PRO=1` | no | Pro SKU: 10 results per query + `include_extended_details` |
