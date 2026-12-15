@@ -85,3 +85,23 @@ test('every queued topic has taxonomy, scenario signals and district bounds', as
     !taxonomy.districts.some((d) => d.slug === t.district) || !taxonomy.scenarios.some((s) => s.slug === t.scenario));
   assert.deepEqual(missing, []);
 });
+
+test('place details: most promising first, in batches, stopping once enough places pass', async () => {
+  const { fetchUntilEnough, byPromise, DETAILS_BATCH, MAX_DETAILS } = await import('../pipeline/run.js');
+  const cand = (id: string, foundBy: number, notes = 0) =>
+    [id, { id, source: 'places-text-search' as const, mapsLinks: {}, notes: Array(notes).fill('n'), foundBy: Array(foundBy).fill('q') }] as const;
+  const candidates = new Map([cand('weak', 1), ...Array.from({ length: 30 }, (_, i) => cand(`p${i}`, 1)), cand('strong', 3), cand('noted', 1, 2)]);
+  assert.deepEqual(byPromise(candidates).slice(0, 3).map((c) => c.id), ['strong', 'noted', 'weak'], 'more searches, then notes, then discovery order');
+
+  const asked: string[] = [];
+  const places = { searchText: async () => [], getDetails: async (id: string) => { asked.push(id); return { id }; } } as never;
+  // Every place passes: one batch is enough for a 5-place guide.
+  const quick = await fetchUntilEnough(places, candidates, (e) => e.map((x) => ({ ...x, score: 1, reasons: [] })).slice(0, 5) as never, 5, () => {});
+  assert.equal(quick.fetched, DETAILS_BATCH);
+  assert.equal(asked.length, DETAILS_BATCH);
+  // Nothing passes: stops at the cap instead of fetching all 33.
+  asked.length = 0;
+  const none = await fetchUntilEnough(places, candidates, () => [], 5, () => {});
+  assert.equal(none.fetched, MAX_DETAILS);
+  assert.equal(asked.length, MAX_DETAILS);
+});

@@ -28,7 +28,7 @@ import { createLlm } from './llm.js';
 import {
   errorMessage,
   type Candidate, type DetailEntry, type DraftArticle, type Env, type Llm, type Log,
-  type PlaceDetails, type PlacesClient, type ScenarioSignals, type ToolCaller, type TopicsFile,
+  type PlaceDetails, type PlacesClient, type RankedEntry, type ScenarioSignals, type ToolCaller, type TopicsFile,
 } from './types.js';
 
 export { topicKey };
@@ -78,6 +78,38 @@ export const nextTopic = <T extends TopicRef>(queue: readonly T[], skip: Readonl
   queue.find((t) => !skip.has(topicKey(t)));
 
 type Entry = DetailEntry & { discovery: Candidate };
+
+// Place Details (with reviews) is the expensive Google call, so it is fetched in batches,
+// most promising candidates first, and stops once enough places pass the checks.
+export const DETAILS_BATCH = 8;
+export const MAX_DETAILS = 24;
+
+/** Candidates most likely to make the guide first: found by more searches, then with Maps notes. Stable otherwise. */
+export const byPromise = (candidates: CandidateMap): Candidate[] =>
+  [...candidates.values()]
+    .map((c, i) => ({ c, i }))
+    .sort((a, b) => b.c.foundBy.length - a.c.foundBy.length || b.c.notes.length - a.c.notes.length || a.i - b.i)
+    .map(({ c }) => c);
+
+export interface DetailsResult { entries: Entry[]; ranked: RankedEntry<Entry>[]; fetched: number }
+
+/** Fetches details batch by batch until `want` places pass the checks or MAX_DETAILS is reached. */
+export async function fetchUntilEnough(
+  places: PlacesClient, candidates: CandidateMap, rank: (entries: readonly Entry[]) => RankedEntry<Entry>[], want: number, log: Log,
+): Promise<DetailsResult> {
+  const queue = byPromise(candidates).slice(0, MAX_DETAILS);
+  let entries: Entry[] = [];
+  let ranked: RankedEntry<Entry>[] = [];
+  let fetched = 0;
+  while (fetched < queue.length && ranked.length < want) {
+    const batch = queue.slice(fetched, fetched + DETAILS_BATCH);
+    fetched += batch.length;
+    entries = [...entries, ...(await fetchDetails(places, new Map(batch.map((c) => [c.id, c])), log))];
+    ranked = rank(entries);
+  }
+  log(`details: fetched ${fetched} of ${candidates.size} candidates; ${ranked.length} passed`);
+  return { entries, ranked, fetched };
+}
 
 async function fetchDetails(places: PlacesClient, candidates: CandidateMap, log: Log): Promise<Entry[]> {
   const list = [...candidates.values()];
@@ -163,8 +195,7 @@ export async function generateDraft({ clients, env = {}, topic, context, today =
   const candidates = await discover({ mcp, places, signals, district, bounds, languageCode: 'en', pro: env.MAPS_TOOLS_PRO === '1', log });
 
   // 2. Facts from Place Details, 3. verify + rank.
-  const entries = await fetchDetails(places, candidates, log);
-  const ranked = rankPlaces(entries, signals, THRESHOLDS);
+  const { entries, ranked } = await fetchUntilEnough(places, candidates, (e) => rankPlaces(e, signals, THRESHOLDS), THRESHOLDS.limit, log);
   ranked.forEach((r) => log(`  ${r.score}  ${r.place.displayName?.text}  (${r.reasons.join('; ')})`));
   if (ranked.length < 3) { log(`only ${ranked.length} places passed checks — skipping topic`); return null; }
 
