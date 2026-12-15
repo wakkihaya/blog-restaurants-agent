@@ -7,10 +7,17 @@
 
 @include phone {
   h1 { font-size: 1.9rem; }
-  // Keep navigation reachable on phones: a single scrollable row instead of hiding it.
-  .site-header__inner { flex-wrap: wrap; }
-  .nav { margin-left: 0; width: 100%; flex-wrap: nowrap; overflow-x: auto; }
+  // Phones: one-line title + hamburger. Without JS the nav stays a scrollable row under the title.
+  .site-header__inner { flex-wrap: wrap; gap: 0.5rem; min-height: 0; padding-block: 0.4rem; }
+  .brand { min-width: 0; }
+  .brand__mark { white-space: nowrap; font-size: 1.15rem; }
+  .brand__note { display: none; }
+  .nav { margin-left: 0; width: 100%; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.5rem; }
   .nav a { white-space: nowrap; }
+  .js .nav-toggle { display: inline-flex; }
+  .js .nav { display: none; flex-direction: column; gap: 0.25rem; overflow: visible; padding: 0.25rem 0 0.85rem; }
+  .js .site-header.is-open .nav { display: flex; }
+  .js .nav a { font-size: 1rem; padding: 0.7rem 0.95rem; border-radius: var(--radius-sm); }
   .article-hero__grid, .place__grid, .about-grid, .footer-grid, .district-list, .finder { grid-template-columns: 1fr; }
   .feature-grid { grid-template-columns: 1fr; }
   .feature-grid .card, .related .feature-grid .card { grid-column: 1 / -1 !important; margin-top: 0 !important; }

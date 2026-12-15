@@ -17,6 +17,14 @@ const NAV = [
 // Reveal-on-scroll + active TOC highlighting. Progressive enhancement only.
 const ENHANCE = `(() => {
   document.documentElement.classList.add('js');
+  const header = document.querySelector('.site-header');
+  const toggle = header?.querySelector('.nav-toggle');
+  if (header && toggle) {
+    const setOpen = (open) => { header.classList.toggle('is-open', open); toggle.setAttribute('aria-expanded', String(open)); toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu'); };
+    toggle.addEventListener('click', () => setOpen(!header.classList.contains('is-open')));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && header.classList.contains('is-open')) { setOpen(false); toggle.focus(); } });
+    document.addEventListener('click', (e) => { if (!header.contains(e.target)) setOpen(false); });
+  }
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
   document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
   const links = [...document.querySelectorAll('.toc a')];
@@ -135,7 +143,10 @@ export function Layout({ site, page, taxonomy, children }: LayoutProps) {
         <header class="site-header">
           <div class="wrap site-header__inner">
             <a class="brand" href="/"><span class="brand__mark">{site.name}</span><span class="brand__note">{site.tagline}</span></a>
-            <nav class="nav" aria-label="Primary">
+            <button type="button" class="nav-toggle" aria-controls="primary-nav" aria-expanded="false" aria-label="Open menu">
+              <span class="nav-toggle__bar" aria-hidden="true" />
+            </button>
+            <nav class="nav" id="primary-nav" aria-label="Primary">
               {NAV.map((n) => <a key={n.href} href={n.href} aria-current={page.path.startsWith(n.href) ? 'page' : undefined}>{n.label}</a>)}
             </nav>
           </div>

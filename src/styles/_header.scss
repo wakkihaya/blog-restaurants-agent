@@ -14,3 +14,24 @@
 .nav a { font-size: 0.875rem; font-weight: 500; letter-spacing: 0.01em; text-decoration: none; padding: 0.45rem 0.85rem; border-radius: 999px; transition: background-color 200ms var(--ease); }
 .nav a:hover { background: rgba(250, 250, 245, 0.16); }
 .nav a[aria-current="page"] { background: var(--torn); color: var(--charcoal); font-weight: 700; }
+
+/* Menu button: only shown on phones (see _responsive.scss), and only once JS is running. */
+.nav-toggle {
+  display: none;
+  margin-left: auto; width: 2.75rem; height: 2.75rem; padding: 0;
+  border: 0; border-radius: 999px; background: transparent; color: var(--torn); cursor: pointer;
+  align-items: center; justify-content: center;
+  transition: background-color 200ms var(--ease);
+}
+.nav-toggle:hover, .nav-toggle:focus-visible { background: rgba(250, 250, 245, 0.16); }
+.nav-toggle__bar, .nav-toggle__bar::before, .nav-toggle__bar::after {
+  display: block; width: 1.25rem; height: 2px; border-radius: 2px; background: currentColor;
+  transition: transform 200ms var(--ease), background-color 200ms var(--ease);
+}
+.nav-toggle__bar { position: relative; }
+.nav-toggle__bar::before, .nav-toggle__bar::after { content: ''; position: absolute; left: 0; }
+.nav-toggle__bar::before { transform: translateY(-6px); }
+.nav-toggle__bar::after { transform: translateY(6px); }
+.site-header.is-open .nav-toggle__bar { background: transparent; }
+.site-header.is-open .nav-toggle__bar::before { transform: rotate(45deg); }
+.site-header.is-open .nav-toggle__bar::after { transform: rotate(-45deg); }
