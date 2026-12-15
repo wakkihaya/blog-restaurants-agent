@@ -14,6 +14,7 @@ import { addScouted, markSkipped, openTopics, parsePlan, skippedKeys, withPlan, 
 import { scout, type ScoutResult } from './scout.js';
 import { createSearchLlm, type SearchLlm } from './llm.js';
 import { json, isAuthorized, safeError } from './http.js';
+import { runLogFromEnv, type RunJob, type RunLog, type RunRecord } from './runs.js';
 import type { Env, Log, PlacesClient } from './types.js';
 
 export const autoPublish = (env: Env): boolean => env.AUTO_PUBLISH !== '0';
@@ -29,6 +30,7 @@ export interface CronHandlerOptions {
   makePlanDoc?: (env: Env) => JsonDoc;
   makeSearchLlm?: (env: Env) => SearchLlm | null;
   deploy?: (hookUrl: string | undefined) => Promise<DeployResult>;
+  makeRunLog?: (env: Env) => RunLog;
   today?: () => string;
   now?: () => number;
   log?: Log;
@@ -49,6 +51,37 @@ export const plannerEnabled = (env: Env): boolean => env.DISABLE_PLANNER !== '1'
 // A second topic is tried only if the first was skipped early enough to fit in the 300 s function limit.
 const RETRY_BEFORE_MS = 120_000;
 const MAX_ATTEMPTS = 2;
+
+interface RecordOptions {
+  env: Env;
+  makeRunLog: (env: Env) => RunLog;
+  now: () => number;
+  log: Log;
+}
+
+/** Saves a run record before and after the run; a record that cannot be saved is logged, never fatal. */
+function recorded(job: RunJob, { env, makeRunLog, now, log }: RecordOptions, run: Handler): Handler {
+  return async function handler(request) {
+    if (!isAuthorized(request, env.CRON_SECRET)) return json(401, { ok: false, error: 'unauthorized' });
+    const started = now();
+    const base: RunRecord = { job, state: 'running', startedAt: new Date(started).toISOString() };
+    let runLog: RunLog | null = null;
+    const save = async (record: RunRecord): Promise<void> => {
+      try {
+        runLog ??= makeRunLog(env);
+        await runLog.write(record);
+      } catch (err) {
+        log(`run record not saved: ${safeError(err)}`);
+      }
+    };
+    await save(base);
+    const response = await run(request);
+    const result: unknown = await response.clone().json().catch(() => null);
+    const finished = now();
+    await save({ ...base, state: 'finished', finishedAt: new Date(finished).toISOString(), durationMs: finished - started, httpStatus: response.status, result });
+    return response;
+  };
+}
 
 interface Loaded {
   context: PipelineContext;
@@ -92,9 +125,10 @@ const scoutSummary = (r: ScoutResult) => ({
 
 export function createPlanHandler({
   env = process.env, makeClients = liveClients, makeStore = storeFromEnv, makePlanDoc = planDocFromEnv,
-  makeSearchLlm = createSearchLlm, today = isoDay, log = (...a) => console.log('[plan]', ...a),
+  makeSearchLlm = createSearchLlm, makeRunLog = runLogFromEnv, today = isoDay, now = Date.now,
+  log = (...a) => console.log('[plan]', ...a),
 }: CronHandlerOptions = {}): Handler {
-  return async function handler(request) {
+  return recorded('plan', { env, makeRunLog, now, log }, async function handler(request) {
     if (!isAuthorized(request, env.CRON_SECRET)) return json(401, { ok: false, error: 'unauthorized' });
     if (!plannerEnabled(env)) return json(200, { ok: true, status: 'disabled', reason: 'DISABLE_PLANNER=1' });
     const llm = makeSearchLlm(env);
@@ -117,15 +151,15 @@ export function createPlanHandler({
       log(`failed while ${stage}: ${errorDetail(err)}`);
       return json(500, { ok: false, stage, error: safeError(err) });
     }
-  };
+  });
 }
 
 export function createCronHandler({
   env = process.env, makeClients = liveClients, makeStore = storeFromEnv, makePlanDoc = planDocFromEnv,
-  deploy = triggerDeploy, today = isoDay, now = Date.now,
+  deploy = triggerDeploy, makeRunLog = runLogFromEnv, today = isoDay, now = Date.now,
   log = (...a) => console.log('[cron]', ...a),
 }: CronHandlerOptions = {}): Handler {
-  return async function handler(request) {
+  return recorded('pipeline', { env, makeRunLog, now, log }, async function handler(request) {
     if (!isAuthorized(request, env.CRON_SECRET)) return json(401, { ok: false, error: 'unauthorized' });
     const started = now();
     let stage = 'setup'; // reported on failure so the caller knows which step broke
@@ -180,5 +214,5 @@ export function createCronHandler({
       const extra = stage === 'setup' ? { blobSettingsSeen: blobEnvSeen(env) } : {};
       return json(500, { ok: false, stage, error: safeError(err), ...extra });
     }
-  };
+  });
 }
