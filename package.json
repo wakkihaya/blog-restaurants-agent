@@ -16,7 +16,8 @@
     "test": "node --import tsx --test --experimental-test-coverage tests/*.test.ts",
     "typecheck": "tsc --noEmit -p .",
     "keywords": "node --env-file-if-exists=.env --import tsx pipeline/mine-keywords.ts",
-    "lunch:push": "node --env-file-if-exists=.env --import tsx pipeline/push-lunch.ts"
+    "lunch:push": "node --env-file-if-exists=.env --import tsx pipeline/push-lunch.ts",
+    "lunch:enrich": "node --env-file-if-exists=.env --import tsx pipeline/enrich-lunch.ts"
   },
   "dependencies": {
     "@fontsource/caveat": "^5.3.1",

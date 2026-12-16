@@ -6,7 +6,7 @@ import { ArticleCard, Breadcrumbs, Icon, MiniMap, ScenarioChip, SectionHead, Sta
 
 const initials = (name: string): string => name.replace(/[^A-Za-zÀ-ÿ ]/g, '').trim().charAt(0).toUpperCase() || '·';
 
-function ReviewCard({ review, tiltKey }: { review: Review; tiltKey: string }) {
+export function ReviewCard({ review, tiltKey }: { review: Review; tiltKey: string }) {
   return (
     <figure class="review" style={`--rot:${tilt(tiltKey, 0.9).toFixed(2)}deg`}>
       <div class="review__head">
@@ -19,7 +19,9 @@ function ReviewCard({ review, tiltKey }: { review: Review; tiltKey: string }) {
   );
 }
 
-function Facts({ place }: { place: Place }) {
+export type FactsPlace = Pick<Place, 'name' | 'rating' | 'reviewCount' | 'address' | 'hours' | 'priceLevel' | 'priceNote' | 'fitScore' | 'mapsUri'>;
+
+export function Facts({ place }: { place: FactsPlace }) {
   return (
     <aside class="facts" aria-label={`Google Maps details for ${place.name}`}>
       <div class="facts__rating">
@@ -114,7 +116,7 @@ function Hero({ article, taxonomy }: { article: BuiltArticle; taxonomy: Taxonomy
 }
 
 /** Google asks for the photographer's name next to each place photo. */
-function PhotoCredit({ credit }: { credit?: { name: string; uri?: string } }) {
+export function PhotoCredit({ credit }: { credit?: { name: string; uri?: string } }) {
   const name = credit?.name ?? 'Google Maps';
   return <span class="photo-credit">Photo: {credit?.uri ? <a href={credit.uri} rel="noopener nofollow" target="_blank">{name}</a> : name}</span>;
 }

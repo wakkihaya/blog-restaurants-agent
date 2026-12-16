@@ -3,6 +3,7 @@
 // videos are shown with TikTok's own embed.
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { Faq, Review } from '../types/content.js';
 
 export interface LunchVideo {
   id: string;
@@ -17,6 +18,36 @@ export interface LunchVideo {
   note: string;
 }
 
+/** A restaurant from the videos, matched on Google Maps. Facts come from Place Details only. */
+export interface LunchSpot {
+  /** Page anchor. */
+  id: string;
+  googlePlaceId: string;
+  name: string;
+  category: string;
+  rating: number;
+  reviewCount: number;
+  priceLevel: string;
+  address: string;
+  hours: string;
+  lat: number;
+  lng: number;
+  mapsUri?: string;
+  photoName?: string;
+  photoAuthor?: { name: string; uri?: string };
+  /** Up to two Google reviews, with author attribution as Google requires. */
+  reviews: Review[];
+  /** The videos that feature this spot. */
+  videoIds: string[];
+  /** Written from the videos and the facts. */
+  summary: string[];
+  /** One line: what to go for. */
+  bestFor: string;
+  retrievedAt: string;
+  /** Signed /api/photo URL, set at build time only. */
+  photoSrc?: string;
+}
+
 export interface LunchCity {
   slug: string;
   city: string;
@@ -27,6 +58,12 @@ export interface LunchCity {
   description: string;
   intro: string[];
   videos: LunchVideo[];
+  /** Article parts, added by pipeline/enrich-lunch.ts. A post without them still renders. */
+  quickAnswer?: string;
+  spots?: LunchSpot[];
+  faq?: Faq[];
+  closing?: { heading: string; body: string[] };
+  updatedAt?: string;
 }
 
 export const MIN_VIDEOS = 3;
@@ -57,6 +94,40 @@ function videoErrors(v: unknown, i: number): string[] {
   return errors;
 }
 
+const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isTextList = (v: unknown): boolean => Array.isArray(v) && v.length > 0 && v.every(isText);
+
+function spotErrors(v: unknown, i: number, videoIds: ReadonlySet<unknown>): string[] {
+  if (!v || typeof v !== 'object') return [`spots[${i}] is not an object`];
+  const x = v as Record<string, unknown>;
+  const errors: string[] = [];
+  for (const k of ['id', 'googlePlaceId', 'name', 'category', 'priceLevel', 'address', 'hours', 'bestFor', 'retrievedAt'] as const) if (!isText(x[k])) errors.push(`spots[${i}].${k} is missing`);
+  if (!isNumber(x.rating) || x.rating < 0 || x.rating > 5) errors.push(`spots[${i}].rating must be 0-5`);
+  if (!isCount(x.reviewCount)) errors.push(`spots[${i}].reviewCount must be a count`);
+  if (!isNumber(x.lat) || !isNumber(x.lng)) errors.push(`spots[${i}] needs lat and lng`);
+  if (!isTextList(x.summary)) errors.push(`spots[${i}].summary needs a paragraph`);
+  if (!Array.isArray(x.reviews) || !x.reviews.every((r) => r && typeof r === 'object' && isText((r as Review).author) && isText((r as Review).text))) errors.push(`spots[${i}].reviews need an author and text`);
+  if (!Array.isArray(x.videoIds) || !x.videoIds.every((id) => videoIds.has(id))) errors.push(`spots[${i}].videoIds must name videos in this post`);
+  return errors;
+}
+
+function articleErrors(c: Record<string, unknown>): string[] {
+  const errors: string[] = [];
+  if (c.quickAnswer !== undefined && !isText(c.quickAnswer)) errors.push('quickAnswer must be text');
+  if (c.updatedAt !== undefined && !(isText(c.updatedAt) && DATE.test(c.updatedAt))) errors.push('updatedAt must be a date');
+  if (c.faq !== undefined && !(Array.isArray(c.faq) && c.faq.every((f) => f && isText((f as Faq).q) && isText((f as Faq).a)))) errors.push('faq entries need q and a');
+  const closing = c.closing as { heading?: unknown; body?: unknown } | undefined;
+  if (closing !== undefined && !(closing && isText(closing.heading) && isTextList(closing.body))) errors.push('closing needs a heading and body');
+  if (c.spots !== undefined) {
+    if (!Array.isArray(c.spots)) return [...errors, 'spots must be a list'];
+    const videoIds = new Set(Array.isArray(c.videos) ? c.videos.map((v) => (v as { id?: unknown })?.id) : []);
+    const ids = c.spots.map((sp) => (sp as { id?: unknown })?.id);
+    if (new Set(ids).size !== ids.length) errors.push('spots repeat an id');
+    errors.push(...c.spots.flatMap((sp, i) => spotErrors(sp, i, videoIds)));
+  }
+  return errors;
+}
+
 /** Problems with one post; empty when it can be published. */
 export function validateLunchCity(input: unknown): string[] {
   if (!input || typeof input !== 'object') return ['not an object'];
@@ -70,7 +141,7 @@ export function validateLunchCity(input: unknown): string[] {
   if (c.videos.length < MIN_VIDEOS) errors.push(`needs at least ${MIN_VIDEOS} videos, has ${c.videos.length}`);
   const ids = c.videos.map((v) => (v as { id?: unknown })?.id);
   if (new Set(ids).size !== ids.length) errors.push('videos repeat an id');
-  return [...errors, ...c.videos.flatMap(videoErrors)];
+  return [...errors, ...c.videos.flatMap(videoErrors), ...articleErrors(c)];
 }
 
 /** The valid posts, sorted by city name; an invalid one is logged and skipped so it can't break the build. */
@@ -99,6 +170,12 @@ export async function readLunchDir(dir: string): Promise<{ items: unknown[]; err
 }
 
 export const totalViews = (c: Pick<LunchCity, 'videos'>): number => c.videos.reduce((n, v) => n + v.views, 0);
+
+/** Videos not tied to a Google Maps spot: shown in their own section. */
+export const looseVideos = (c: Pick<LunchCity, 'videos' | 'spots'>): LunchVideo[] => {
+  const used = new Set((c.spots ?? []).flatMap((sp) => sp.videoIds));
+  return c.videos.filter((v) => !used.has(v.id));
+};
 
 /** The named spots, in video order, without repeats. */
 export const spotsIn = (c: Pick<LunchCity, 'videos'>): string[] =>

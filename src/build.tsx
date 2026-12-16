@@ -99,11 +99,16 @@ async function emitLunch(ctx: Ctx): Promise<void> {
   const { site, lunch } = ctx;
   for (const c of lunch) {
     const path = lunchPath(c);
+    const modified = c.updatedAt ?? c.fetchedAt;
+    const hero = c.spots?.[0];
+    const links = c.spots?.length
+      ? c.spots.map((sp) => ({ name: sp.name, url: sp.mapsUri ?? `${site.url}${path}#${sp.id}` }))
+      : c.videos.map((v) => ({ name: v.spot ?? `@${v.author}`, url: v.url }));
     await emit(ctx, {
-      path, title: lunchTitle(c), description: c.description, ogType: 'article', published: c.fetchedAt, modified: c.fetchedAt,
-      image: shareImage(ctx, { title: lunchTitle(c), eyebrow: `${c.city} · ${c.country}`, chip: 'Lunch' }),
-      jsonLd: linkListLd(site, { name: lunchTitle(c), description: c.description, path, crumbs: lunchCrumbs(c), links: c.videos.map((v) => ({ name: v.spot ?? `@${v.author}`, url: v.url })) }),
-    }, <LunchCityPage city={c} cities={lunch} />, c.fetchedAt);
+      path, title: lunchTitle(c), description: c.description, ogType: 'article', published: c.fetchedAt, modified,
+      image: ctx.cards ? ctx.cards.src({ title: lunchTitle(c), eyebrow: `${c.city} · ${c.country}`, chip: 'Lunch', place: hero?.googlePlaceId, photoName: hero?.photoName }) : undefined,
+      jsonLd: linkListLd(site, { name: lunchTitle(c), description: c.description, path, crumbs: lunchCrumbs(c), links }),
+    }, <LunchCityPage city={c} cities={lunch} />, modified);
   }
 }
 
@@ -146,6 +151,10 @@ async function lunchCities({ env = process.env, loadLunch = loadLunchBlobs, log 
   }
 }
 
+/** Signed Google photo URLs for lunch spots; without a signer, pages use placeholders. */
+const withSpotPhotos = (cities: LunchCity[], signer: ReturnType<typeof photoSigner>): LunchCity[] =>
+  signer ? cities.map((c) => (c.spots ? { ...c, spots: c.spots.map((sp) => { const photoSrc = signer.src(sp, 800); return photoSrc ? { ...sp, photoSrc } : sp; }) } : c)) : cities;
+
 export interface BuildResult { pages: number; articles: number; fromBlob: number }
 
 export async function build({ outDir = join(ROOT, 'dist'), blob }: { outDir?: string; blob?: BlobOptions } = {}): Promise<BuildResult> {
@@ -161,7 +170,8 @@ export async function build({ outDir = join(ROOT, 'dist'), blob }: { outDir?: st
   const articles = prepareArticles(remote, photoSigner(secret)).map((a) => ({ ...a, author: site.author.name }));
   const done = new Set(articles.map(topicKey));
   const upcoming = queue.filter((t) => !done.has(topicKey(t))).slice(0, 3);
-  const lunch = await lunchCities(blob);
+  const signer = photoSigner(secret);
+  const lunch = withSpotPhotos(await lunchCities(blob), signer);
   const ctx: Ctx = { site, taxonomy, articles, lunch, outDir, pages: [], latest: newest(articles, new Date().toISOString().slice(0, 10)), cards: cardSigner(secret) };
 
   await rm(outDir, { recursive: true, force: true });
