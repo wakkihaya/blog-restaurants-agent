@@ -146,7 +146,14 @@ curl -X DELETE -H "Authorization: Bearer $CRON_SECRET" "https://<domain>/api/dra
 
 ## Lunch in my city (TikTok)
 
-`/lunch-in-my-city/` collects the TikTok trend city by city: one post per city titled `Lunch in my city | <City>`, each showing 6–10 TikTok videos in TikTok's own player. Posts are JSON in `content/lunch-in-my-city/<slug>.json` (checked by `src/lib/lunch.ts`; a bad file is skipped at build time and fails `tests/lunch.test.ts`). They were gathered by hand on 2026-12-16 with Monid's free TikTok search (`sft` `/free/tiktok/search`, query `lunch in my city <City>`); notes and intros are paraphrased, never copied captions. To add a city, write a new file in the same shape.
+One guide per city, titled `Lunch in my city | <City>`, at `/guides/lunch-in-my-city-<slug>/`, built from 6–10 TikTok videos of the trend shown in TikTok's own player. Each is listed on its city's page (`/city/<city>/`), on `/cities/` and in the home city grid; a city with no neighbourhood guides yet gets a city page from its lunch guide alone.
+
+The posts live in Vercel Blob at `lunch-in-my-city/<slug>.json` (`pipeline/lunch-store.ts`) and are validated at build time by `src/lib/lunch.ts`; an invalid one is skipped. They are gathered by hand with Monid's free TikTok search (`sft` `/free/tiktok/search`, query `lunch in my city <City>`); notes and intros are paraphrased, never copied captions. Upload a folder of posts (all are checked first; nothing is sent if one is invalid):
+
+```bash
+npm run lunch:push -- <folder>            # needs BLOB_READ_WRITE_TOKEN in .env
+npm run lunch:push -- <folder> --deploy   # then rebuild the site via the Deploy Hook
+```
 
 ## Keyword bank (DataForSEO)
 

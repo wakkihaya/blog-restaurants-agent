@@ -1,5 +1,6 @@
 // "Lunch in my city" posts: one city each, built from TikTok videos tagged with the trend.
-// The posts live in the repo (content/lunch-in-my-city/*.json); videos are shown with TikTok's own embed.
+// The posts live in Vercel Blob (lunch-in-my-city/<slug>.json, see pipeline/lunch-store.ts);
+// videos are shown with TikTok's own embed.
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -28,12 +29,11 @@ export interface LunchCity {
   videos: LunchVideo[];
 }
 
-export const LUNCH_DIR = 'content/lunch-in-my-city';
-export const LUNCH_PATH = '/lunch-in-my-city/';
 export const MIN_VIDEOS = 3;
 
 export const lunchTitle = (c: Pick<LunchCity, 'city'>): string => `Lunch in my city | ${c.city}`;
-export const lunchPath = (c: Pick<LunchCity, 'slug'>): string => `${LUNCH_PATH}${c.slug}/`;
+/** A lunch post is a guide like any other, filed under its city. */
+export const lunchPath = (c: Pick<LunchCity, 'slug'>): string => `/guides/lunch-in-my-city-${c.slug}/`;
 /** TikTok's embed player for one video (no autoplay, no related videos). */
 export const embedUrl = (v: Pick<LunchVideo, 'id'>): string => `https://www.tiktok.com/player/v1/${v.id}?rel=0&description=1&music_info=0`;
 
@@ -73,24 +73,29 @@ export function validateLunchCity(input: unknown): string[] {
   return [...errors, ...c.videos.flatMap(videoErrors)];
 }
 
-/** Valid posts sorted by city name; a bad file is logged and skipped so it can't break the build. */
-export async function loadLunchCities(root: string, log: (m: string) => void = console.warn): Promise<LunchCity[]> {
-  const dir = join(root, LUNCH_DIR);
-  const files = (await readdir(dir).catch(() => [] as string[])).filter((f) => f.endsWith('.json')).sort();
-  const cities: LunchCity[] = [];
+/** The valid posts, sorted by city name; an invalid one is logged and skipped so it can't break the build. */
+export function validLunchCities(items: readonly unknown[], log: (m: string) => void = console.warn): LunchCity[] {
+  const valid = items.filter((item): item is LunchCity => {
+    const errors = validateLunchCity(item);
+    if (errors.length) log(`[build] skipping lunch post ${(item as { slug?: string })?.slug ?? '?'}: ${errors.join('; ')}`);
+    return errors.length === 0;
+  });
+  return [...valid].sort((a, b) => a.city.localeCompare(b.city));
+}
+
+/** Every .json file in a local folder, parsed; files that are not JSON are reported, not thrown. */
+export async function readLunchDir(dir: string): Promise<{ items: unknown[]; errors: string[] }> {
+  const files = (await readdir(dir)).filter((f) => f.endsWith('.json')).sort();
+  const items: unknown[] = [];
+  const errors: string[] = [];
   for (const file of files) {
-    let data: unknown;
     try {
-      data = JSON.parse(await readFile(join(dir, file), 'utf8'));
+      items.push(JSON.parse(await readFile(join(dir, file), 'utf8')));
     } catch (err) {
-      log(`[build] skipping ${LUNCH_DIR}/${file}: ${err instanceof Error ? err.message : String(err)}`);
-      continue;
+      errors.push(`${file}: ${err instanceof Error ? err.message : String(err)}`);
     }
-    const errors = validateLunchCity(data);
-    if (errors.length) { log(`[build] skipping ${LUNCH_DIR}/${file}: ${errors.join('; ')}`); continue; }
-    cities.push(data as LunchCity);
   }
-  return cities.sort((a, b) => a.city.localeCompare(b.city));
+  return { items, errors };
 }
 
 export const totalViews = (c: Pick<LunchCity, 'videos'>): number => c.videos.reduce((n, v) => n + v.views, 0);

@@ -1,13 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, readdir, readFile } from 'node:fs/promises';
+import { mkdtemp, writeFile, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { h } from 'preact';
 import { render } from 'preact-render-to-string';
-import { LUNCH_DIR, embedUrl, loadLunchCities, lunchPath, lunchTitle, spotsIn, totalViews, validateLunchCity, type LunchCity } from '../src/lib/lunch.js';
-import { LunchCityPage, LunchIndexPage } from '../src/pages/lunch.js';
+import { embedUrl, lunchPath, lunchTitle, readLunchDir, spotsIn, totalViews, validLunchCities, validateLunchCity, type LunchCity } from '../src/lib/lunch.js';
+import { LUNCH_PREFIX, loadLunchBlobs, lunchBlobPath, saveLunchBlob } from '../pipeline/lunch-store.js';
+import { build } from '../src/build.js';
+import { sampleBlob } from './fixtures/articles.js';
+import { fakeBlob } from './store.test.js';
+import { LunchCard, LunchCityPage } from '../src/pages/lunch.js';
+import { citiesWithLunch, lunchFor } from '../src/lib/places.js';
 
 const video = (id: string, extra: Partial<LunchCity['videos'][number]> = {}) => ({
   id, url: `https://www.tiktok.com/@cook/video/${id}`, author: 'cook', authorName: 'Cook', postedAt: '2026-12-03',
@@ -27,7 +31,7 @@ test('a complete post is valid', () => {
 
 test('the title names the trend and the city', () => {
   assert.equal(lunchTitle(city()), 'Lunch in my city | San Francisco');
-  assert.equal(lunchPath(city()), '/lunch-in-my-city/san-francisco/');
+  assert.equal(lunchPath(city()), '/guides/lunch-in-my-city-san-francisco/');
 });
 
 test('validation rejects thin posts, repeated ids and urls that do not match the id', () => {
@@ -47,18 +51,64 @@ test('spots are split, de-duplicated and views add up', () => {
   assert.equal(embedUrl({ id: '123' }).startsWith('https://www.tiktok.com/player/v1/123'), true);
 });
 
-test('loading skips bad files and sorts by city', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'lunch-'));
-  await mkdir(join(root, LUNCH_DIR), { recursive: true });
-  await writeFile(join(root, LUNCH_DIR, 'sf.json'), JSON.stringify(city()));
-  await writeFile(join(root, LUNCH_DIR, 'austin.json'), JSON.stringify(city({ slug: 'austin', city: 'Austin' })));
-  await writeFile(join(root, LUNCH_DIR, 'broken.json'), '{nope');
-  await writeFile(join(root, LUNCH_DIR, 'thin.json'), JSON.stringify(city({ slug: 'thin', videos: [] })));
+test('only valid posts are kept, sorted by city', () => {
   const logs: string[] = [];
-  const cities = await loadLunchCities(root, (m) => logs.push(m));
+  const cities = validLunchCities([city(), city({ slug: 'austin', city: 'Austin' }), city({ slug: 'thin', videos: [] }), 'junk'], (m) => logs.push(m));
   assert.deepEqual(cities.map((c) => c.slug), ['austin', 'san-francisco']);
   assert.equal(logs.length, 2);
-  assert.deepEqual(await loadLunchCities(join(root, 'missing')), []);
+});
+
+test('a local folder is read, and broken files are reported', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'lunch-'));
+  await writeFile(join(dir, 'sf.json'), JSON.stringify(city()));
+  await writeFile(join(dir, 'broken.json'), '{nope');
+  await writeFile(join(dir, 'notes.txt'), 'ignored');
+  const { items, errors } = await readLunchDir(dir);
+  assert.equal(items.length, 1);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /^broken\.json/);
+});
+
+test('posts round-trip through Blob under lunch-in-my-city/', async () => {
+  const sdk = fakeBlob();
+  const env = { BLOB_READ_WRITE_TOKEN: 't' };
+  await saveLunchBlob(city(), env, sdk);
+  await saveLunchBlob(city({ slug: 'austin', city: 'Austin' }), env, sdk);
+  await sdk.put('articles/published/x.json', '{}', { token: 't', access: 'private', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true });
+  assert.deepEqual([...sdk.files.keys()].filter((k) => k.startsWith(LUNCH_PREFIX)).sort(), ['lunch-in-my-city/austin.json', 'lunch-in-my-city/san-francisco.json']);
+  const loaded = validLunchCities(await loadLunchBlobs(env, sdk));
+  assert.deepEqual(loaded.map((c) => c.slug), ['austin', 'san-francisco']);
+  assert.deepEqual(await loadLunchBlobs({}, sdk), [], 'no credentials, no posts');
+  assert.throws(() => lunchBlobPath('../x'));
+});
+
+test('the build emits lunch pages from Blob and survives a Blob error', async () => {
+  const out = await mkdtemp(join(tmpdir(), 'lunch-build-'));
+  const base = await sampleBlob();
+  await build({ outDir: out, blob: { ...base, loadLunch: async () => [city(), city({ slug: 'austin', city: 'Austin' })] } });
+  const page = await readFile(join(out, 'guides/lunch-in-my-city-san-francisco/index.html'), 'utf8');
+  assert.ok(page.includes('Lunch in my city | San Francisco'));
+  assert.ok((await readFile(join(out, 'sitemap.xml'), 'utf8')).includes('/guides/lunch-in-my-city-austin/'));
+  const austinCity = await readFile(join(out, 'city/austin/index.html'), 'utf8');
+  assert.ok(austinCity.includes('/guides/lunch-in-my-city-austin/'), 'a city with only a lunch post gets a city page');
+  assert.ok(!austinCity.includes('noindex'));
+  assert.ok((await readFile(join(out, 'city/san-francisco/index.html'), 'utf8')).includes('/guides/lunch-in-my-city-san-francisco/'));
+  assert.ok((await readFile(join(out, 'cities/index.html'), 'utf8')).includes('/city/austin/'));
+  assert.ok(!(await readFile(join(out, 'index.html'), 'utf8')).includes('/lunch-in-my-city/'), 'no separate section');
+  const out2 = await mkdtemp(join(tmpdir(), 'lunch-build-'));
+  const logs: string[] = [];
+  await build({ outDir: out2, blob: { ...base, log: (m) => logs.push(m), loadLunch: async () => { throw new Error('blob down'); } } });
+  assert.ok(logs.some((m) => m.includes('blob down')));
+  await assert.rejects(readFile(join(out2, 'guides/lunch-in-my-city-san-francisco/index.html'), 'utf8'));
+});
+
+test('lunch-only cities are added after the taxonomy cities', () => {
+  const taxonomy = { scenarios: [], districts: [{ slug: 'mission', name: 'Mission', city: 'San Francisco', region: 'CA', country: 'United States', countryCode: 'US', blurb: '' }] };
+  const lunch = [city(), city({ slug: 'washington-dc', city: 'Washington, D.C.' })];
+  const cities = citiesWithLunch(taxonomy, lunch);
+  assert.deepEqual(cities.map((c) => c.slug), ['san-francisco', 'washington-d-c']);
+  assert.equal(cities[1].districts.length, 0);
+  assert.equal(lunchFor(lunch, cities[0])?.slug, 'san-francisco');
 });
 
 test('pages embed each video and link the other cities', () => {
@@ -68,19 +118,9 @@ test('pages embed each video and link the other cities', () => {
   assert.ok(html.includes('<h1>Lunch in my city | San Francisco</h1>'));
   assert.equal(html.match(/<iframe/g)?.length, 3);
   assert.ok(html.includes('loading="lazy"'));
-  assert.ok(html.includes('href="/lunch-in-my-city/austin/"'));
-  assert.ok(!html.includes('href="/lunch-in-my-city/san-francisco/"'), 'does not link to itself');
-  const index = render(h(LunchIndexPage, { cities: [austin, sf] }));
-  assert.ok(index.includes('Lunch in my city | Austin'));
-  assert.ok(index.includes('2 cities so far'));
-});
-
-test('every committed post is valid', async () => {
-  const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-  const files = (await readdir(join(root, LUNCH_DIR)).catch(() => [] as string[])).filter((f) => f.endsWith('.json'));
-  for (const f of files) {
-    const data = JSON.parse(await readFile(join(root, LUNCH_DIR, f), 'utf8'));
-    assert.deepEqual(validateLunchCity(data), [], f);
-    assert.equal(`${data.slug}.json`, f, 'file name matches slug');
-  }
+  assert.ok(html.includes('href="/guides/lunch-in-my-city-austin/"'));
+  assert.ok(!html.includes('href="/guides/lunch-in-my-city-san-francisco/"'), 'does not link to itself');
+  assert.ok(html.includes('href="/city/san-francisco/"'), 'breadcrumb goes to the city');
+  const card = render(h(LunchCard, { city: austin }));
+  assert.ok(card.includes('Lunch in my city | Austin') && card.includes('/guides/lunch-in-my-city-austin/'));
 });

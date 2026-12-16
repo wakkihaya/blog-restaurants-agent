@@ -1,11 +1,12 @@
-// "Lunch in my city" pages: an index of cities and one post per city with its TikTok videos.
-import { type LunchCity, type LunchVideo, LUNCH_PATH, embedUrl, lunchPath, lunchTitle, spotsIn, totalViews } from '../lib/lunch.js';
+// "Lunch in my city" guides: one per city, built from TikTok videos, filed under the city like any guide.
+import { type LunchCity, type LunchVideo, embedUrl, lunchPath, lunchTitle, spotsIn, totalViews } from '../lib/lunch.js';
+import { citySlug } from '../lib/places.js';
+import { cityCrumbs } from '../lib/seo.js';
 import { compactNumber, formatDate, plural } from '../lib/util.js';
 import { Breadcrumbs, Icon, type Crumb } from '../components/ui.js';
 
-const HOME: Crumb = { name: 'Home', path: '/' };
-export const lunchIndexCrumbs: Crumb[] = [HOME, { name: 'Lunch in my city', path: LUNCH_PATH }];
-export const lunchCityCrumbs = (c: LunchCity): Crumb[] => [...lunchIndexCrumbs, { name: c.city, path: lunchPath(c) }];
+export const lunchCrumbs = (c: LunchCity): Crumb[] =>
+  [...cityCrumbs({ slug: citySlug(c), name: c.city }), { name: lunchTitle(c), path: lunchPath(c) }];
 
 const label = (v: LunchVideo): string => v.spot ?? `@${v.author}`;
 
@@ -52,7 +53,7 @@ export function LunchCityPage({ city, cities }: { city: LunchCity; cities: Lunch
   const spots = spotsIn(city);
   return (
     <>
-      <Breadcrumbs items={lunchCityCrumbs(city)} />
+      <Breadcrumbs items={lunchCrumbs(city)} />
       <header class="hub-hero wrap">
         <Icon name="pin" />
         <span class="eyebrow hub-hero__eyebrow">#lunchinmycity · {city.country}</span>
@@ -74,27 +75,16 @@ export function LunchCityPage({ city, cities }: { city: LunchCity; cities: Lunch
   );
 }
 
-export function LunchIndexPage({ cities }: { cities: LunchCity[] }) {
+/** The lunch guide as a card on its city's page. */
+export function LunchCard({ city }: { city: LunchCity }) {
   return (
-    <>
-      <Breadcrumbs items={lunchIndexCrumbs} />
-      <header class="hub-hero wrap">
-        <span class="eyebrow">#lunchinmycity</span>
-        <h1>Lunch in my city</h1>
-        <p class="hub-hero__lede">“Lunch in my city” is the TikTok trend where people film where they actually eat at midday. We collected the best of it, city by city: {cities.length} {cities.length === 1 ? 'city' : 'cities'} so far.</p>
-      </header>
-      <div class="wrap hub-grid section-pad">
-        {cities.map((c) => (
-          <a key={c.slug} class="card lunch-card" href={lunchPath(c)}>
-            <div class="card__body">
-              <span class="mono card__meta">{c.country}</span>
-              <h2 class="card__title">{lunchTitle(c)}</h2>
-              <p class="card__dek">{c.description}</p>
-              <span class="mono card__meta">{plural(c.videos.length, 'video')} · {compactNumber(totalViews(c))} views</span>
-            </div>
-          </a>
-        ))}
+    <a class="card lunch-card" href={lunchPath(city)}>
+      <div class="card__body">
+        <span class="mono card__meta">#lunchinmycity · TikTok</span>
+        <h3 class="card__title">{lunchTitle(city)}</h3>
+        <p class="card__dek">{city.description}</p>
+        <span class="mono card__meta">{plural(city.videos.length, 'video')} · {compactNumber(totalViews(city))} views</span>
       </div>
-    </>
+    </a>
   );
 }
