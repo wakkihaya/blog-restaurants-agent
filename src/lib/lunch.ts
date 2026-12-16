@@ -1,5 +1,5 @@
 // "Lunch in my city" posts: one city each, built from TikTok videos tagged with the trend.
-// The posts live in Vercel Blob (lunch-in-my-city/<slug>.json, see pipeline/lunch-store.ts);
+// The posts live in Vercel Blob with the other guides (articles/published/lunch-in-my-city-<slug>.json, see pipeline/lunch-store.ts);
 // videos are shown with TikTok's own embed.
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';

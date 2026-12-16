@@ -1,7 +1,7 @@
 // Upload endpoint for "Lunch in my city" posts (api/lunch). Auth: Bearer ADMIN_SECRET, or CRON_SECRET if unset.
 //   GET                  list the posts in Blob (slug, city, video count)
 //   POST [?deploy=1]     body: one post or a list; all are validated, then saved to Blob
-//                        (nothing is saved if any is invalid); deploy=1 then calls the Deploy Hook
+//                        under articles/published/ (nothing is saved if any is invalid); deploy=1 then calls the Deploy Hook
 // The Blob store authenticates with the deployment's own credentials, so uploads go through here.
 import { validateLunchCity, type LunchCity } from '../src/lib/lunch.js';
 import { loadLunchBlobs, saveLunchBlob } from './lunch-store.js';

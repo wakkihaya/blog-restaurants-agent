@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import { h } from 'preact';
 import { render } from 'preact-render-to-string';
 import { embedUrl, lunchPath, lunchTitle, readLunchDir, spotsIn, totalViews, validLunchCities, validateLunchCity, type LunchCity } from '../src/lib/lunch.js';
-import { LUNCH_PREFIX, loadLunchBlobs, lunchBlobPath, saveLunchBlob } from '../pipeline/lunch-store.js';
+import { LUNCH_KIND, LUNCH_PREFIX, isLunchPost, legacyLunchBlobPath, loadLunchBlobs, lunchBlobPath, saveLunchBlob } from '../pipeline/lunch-store.js';
+import { loadBlobArticles } from '../src/build/articles.js';
 import { build } from '../src/build.js';
 import { sampleBlob } from './fixtures/articles.js';
 import { fakeBlob } from './store.test.js';
@@ -69,17 +70,42 @@ test('a local folder is read, and broken files are reported', async () => {
   assert.match(errors[0], /^broken\.json/);
 });
 
-test('posts round-trip through Blob under lunch-in-my-city/', async () => {
+test('posts are stored with the guides in articles/published/, tagged by kind', async () => {
   const sdk = fakeBlob();
   const env = { BLOB_READ_WRITE_TOKEN: 't' };
   await saveLunchBlob(city(), env, sdk);
   await saveLunchBlob(city({ slug: 'austin', city: 'Austin' }), env, sdk);
-  await sdk.put('articles/published/x.json', '{}', { token: 't', access: 'private', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true });
-  assert.deepEqual([...sdk.files.keys()].filter((k) => k.startsWith(LUNCH_PREFIX)).sort(), ['lunch-in-my-city/austin.json', 'lunch-in-my-city/san-francisco.json']);
+  await sdk.put('articles/published/x.json', '{"slug":"x"}', { token: 't', access: 'private', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true });
+  assert.deepEqual([...sdk.files.keys()].filter((k) => k.startsWith(LUNCH_PREFIX)).sort(), ['articles/published/lunch-in-my-city-austin.json', 'articles/published/lunch-in-my-city-san-francisco.json']);
+  const stored = JSON.parse(sdk.files.get('articles/published/lunch-in-my-city-austin.json')!);
+  assert.equal(stored.kind, LUNCH_KIND);
+  assert.ok(isLunchPost(stored) && !isLunchPost({ slug: 'x' }) && !isLunchPost(null));
   const loaded = validLunchCities(await loadLunchBlobs(env, sdk));
   assert.deepEqual(loaded.map((c) => c.slug), ['austin', 'san-francisco']);
   assert.deepEqual(await loadLunchBlobs({}, sdk), [], 'no credentials, no posts');
   assert.throws(() => lunchBlobPath('../x'));
+});
+
+test('legacy copies in lunch-in-my-city/ are still read, lose to the new copy, and are removed on save', async () => {
+  const sdk = fakeBlob();
+  const env = { BLOB_READ_WRITE_TOKEN: 't' };
+  const put = (path: string, value: unknown) => sdk.put(path, JSON.stringify(value), { token: 't', access: 'private', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true });
+  await put(legacyLunchBlobPath('austin'), city({ slug: 'austin', city: 'Austin' }));
+  await put(legacyLunchBlobPath('san-francisco'), city({ description: 'old copy' }));
+  await put(lunchBlobPath('san-francisco'), { ...city({ description: 'new copy' }), kind: LUNCH_KIND });
+  const loaded = validLunchCities(await loadLunchBlobs(env, sdk));
+  assert.deepEqual(loaded.map((c) => [c.slug, c.description]), [['austin', city().description], ['san-francisco', 'new copy']]);
+  await saveLunchBlob(city({ slug: 'austin', city: 'Austin' }), env, sdk);
+  assert.equal(sdk.files.has(legacyLunchBlobPath('austin')), false);
+  assert.equal(sdk.files.has(lunchBlobPath('austin')), true);
+});
+
+test('the guide loader skips lunch posts that share articles/published/', async () => {
+  const logs: string[] = [];
+  const taxonomy = { scenarios: [], districts: [] };
+  const got = await loadBlobArticles(taxonomy, { env: { BLOB_READ_WRITE_TOKEN: 't' }, makeStore: () => ({ load: async () => [{ ...city(), kind: LUNCH_KIND }] }), log: (m) => logs.push(m) });
+  assert.deepEqual(got, []);
+  assert.deepEqual(logs, [], 'no "invalid article" warning for lunch posts');
 });
 
 test('the build emits lunch pages from Blob and survives a Blob error', async () => {
