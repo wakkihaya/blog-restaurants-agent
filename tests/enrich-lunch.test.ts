@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { h } from 'preact';
 import { render } from 'preact-render-to-string';
-import { enrichLunchCity, nameMatches, parseLunchProse, spotCandidates, toSpotFacts } from '../pipeline/enrich-lunch.js';
+import { MAX_SPOTS, enrichLunchCity, nameMatches, pickSpots, parseLunchProse, spotCandidates, toSpotFacts } from '../pipeline/enrich-lunch.js';
 import { looseVideos, validateLunchCity, type LunchCity, type LunchVideo } from '../src/lib/lunch.js';
 import { LunchCityPage } from '../src/pages/lunch.js';
 import { compactNumber } from '../src/lib/util.js';
@@ -125,4 +125,23 @@ test('large view counts read as millions', () => {
   assert.equal(compactNumber(5_706_600), '5.7M');
   assert.equal(compactNumber(999_400), '999.4k');
   assert.equal(compactNumber(950), '950');
+});
+
+test('names in other scripts match too', () => {
+  assert.ok(nameMatches('왕비집 명동점', '왕비집 명동점'));
+  assert.ok(nameMatches('一蘭 渋谷店', '一蘭 渋谷店 (Ichiran)'));
+  assert.equal(nameMatches('왕비집', '명동교자'), false);
+});
+
+test('articles keep at most ten spots, places with their own video first', () => {
+  const roundup = video('2000000000', Array.from({ length: 12 }, (_, i) => `R${i}`).join(', '));
+  const own = video('2000000001', 'Solo');
+  const spots = [
+    ...Array.from({ length: 12 }, (_, i) => ({ name: `R${i}`, videoIds: ['2000000000'], reviewCount: 1000 - i })),
+    { name: 'Solo', videoIds: ['2000000001'], reviewCount: 5 },
+  ];
+  const kept = pickSpots(spots, { videos: [roundup, own] });
+  assert.equal(kept.length, MAX_SPOTS);
+  assert.ok(kept.some((s) => s.name === 'Solo'), 'the place with its own video stays despite few reviews');
+  assert.deepEqual(kept.map((s) => s.name).slice(0, 3), ['R0', 'R1', 'R2'], 'original order kept');
 });

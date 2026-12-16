@@ -24,7 +24,9 @@ type SpotFacts = Omit<LunchSpot, 'summary' | 'bestFor'>;
 const fold = (s: string): string => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '');
 const slugify = (s: string): string => fold(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const STOP = new Set(['the', 'le', 'la', 'les', 'el', 'de', 'du', 'and', 'restaurant', 'cafe', 'bar', 'kitchen', 'co', 'shop']);
-const tokens = (s: string): string[] => fold(s).replace(/[^a-z0-9]+/g, ' ').split(' ').filter((t) => t.length > 1 && !STOP.has(t));
+// Letters of any script count, so Korean or Japanese names can match too.
+const tokens = (s: string): string[] => fold(s).replace(/[^\p{L}\p{N}]+/gu, ' ').split(' ').filter((t) => (t.length > 1 || /[^\x00-\x7f]/.test(t)) && !STOP.has(t));
+const squash = (s: string): string => fold(s).replace(/[^\p{L}\p{N}]/gu, '');
 
 /** Restaurants named in the videos, in first-seen order, with the videos that feature each. */
 export function spotCandidates(c: Pick<LunchCity, 'videos'>): SpotCandidate[] {
@@ -45,7 +47,8 @@ export function nameMatches(wanted: string, found: string): boolean {
   const got = new Set(tokens(found));
   if (!want.length) return false;
   const hits = want.filter((t) => got.has(t)).length;
-  return hits / want.length >= 0.75 || fold(found).replace(/[^a-z0-9]/g, '').includes(fold(wanted).replace(/[^a-z0-9]/g, ''));
+  const whole = squash(wanted);
+  return hits / want.length >= 0.75 || (whole.length > 1 && squash(found).includes(whole));
 }
 
 export function toSpotFacts(place: PlaceDetails, candidate: SpotCandidate, { currency, retrievedAt }: { currency: string; retrievedAt: string }): SpotFacts | null {
@@ -111,7 +114,17 @@ export async function matchSpots(places: PlacesClient, city: LunchCity, today: s
     const prev = byPlace.get(s.googlePlaceId);
     byPlace.set(s.googlePlaceId, prev ? { ...prev, videoIds: [...new Set([...prev.videoIds, ...s.videoIds])] } : s);
   }
-  return [...byPlace.values()];
+  return pickSpots([...byPlace.values()], city);
+}
+
+export const MAX_SPOTS = 10;
+
+/** At most MAX_SPOTS restaurants: places with a video of their own first (roundup videos name many), then by Google review count. */
+export function pickSpots<T extends Pick<SpotFacts, 'videoIds' | 'reviewCount'>>(spots: readonly T[], city: Pick<LunchCity, 'videos'>): T[] {
+  const named = new Map(city.videos.map((v) => [v.id, (v.spot ?? '').split(',').filter((x) => x.trim()).length]));
+  const ownVideo = (s: T): boolean => s.videoIds.some((id) => named.get(id) === 1);
+  const keep = new Set([...spots].sort((a, b) => Number(ownVideo(b)) - Number(ownVideo(a)) || b.reviewCount - a.reviewCount).slice(0, MAX_SPOTS));
+  return spots.filter((s) => keep.has(s));
 }
 
 export function buildLunchPrompt(city: LunchCity, spots: readonly SpotFacts[]): string {
