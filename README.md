@@ -61,11 +61,18 @@ topic ─▶ [Maps agent tools MCP] discover candidates + visitor insights   (pi
 
 `GET /api/cron/plan` runs at 09:00 and 10:00 UTC (the second run only matters if the first failed). It keeps about 10 topics queued (`PLANNER_TARGET`); when fewer are open it:
 
-1. Asks Gemini (`gemini-flash-latest`), with **Google Search grounding**, for timely topics: the season and weather there now, events and holidays in the next four weeks, recent food news. Each day it focuses on two world regions (rotating through 12), and at least half the topics must be in cities not yet covered. Only the six situations in `content/taxonomy.json` are used.
-2. Checks every new neighbourhood with Places Text Search: it must exist, be a neighbourhood-type place, and be at most 6 km across (whole cities are rejected). Its map viewport becomes the search bounds.
-3. Saves the new neighbourhoods and topics to Blob `planner/state.json`. The build adds a scouted neighbourhood to the site once it has a published guide.
+1. Reads the cities readers came from over the last 28 days from the **Google Analytics 4 export in BigQuery** (`pipeline/audience.ts`, top 8 by readers, at least 3 each), when it is set up (below).
+2. Asks Gemini (`gemini-flash-latest`), with **Google Search grounding**, for timely topics: the season and weather there now, events and holidays in the next four weeks, recent food news. Each day it focuses on two world regions (rotating through 12), and at least half the topics must be in cities not yet covered. When GA returned reader cities, at least half the topics go to those cities instead, starting from the top; the rest use the day's regions. Only the six situations in `content/taxonomy.json` are used.
+3. Checks every new neighbourhood with Places Text Search: it must exist, be a neighbourhood-type place, and be at most 6 km across (whole cities are rejected). Its map viewport becomes the search bounds.
+4. Saves the new neighbourhoods and topics to Blob `planner/state.json`. The build adds a scouted neighbourhood to the site once it has a published guide.
 
-If that model is overloaded or takes longer than 110 s, `gemini-flash-lite-latest` answers instead (fast, but it usually skips searching, so its picks rely on the model's own knowledge); the whole call stays within 240 s. The response's `model` and `searches` fields show which happened. Writing runs never search, so a slow Gemini response can't eat into the 300 s a guide needs. A topic that yields fewer than 3 qualifying places is recorded as skipped in the plan and never retried. The plan run's response lists what it added, what it rejected and why, and the searches it ran.
+If that model is overloaded or takes longer than 110 s, `gemini-flash-lite-latest` answers instead (fast, but it usually skips searching, so its picks rely on the model's own knowledge); the whole call stays within 240 s. The response's `model` and `searches` fields show which happened. Writing runs never search, so a slow Gemini response can't eat into the 300 s a guide needs. A topic that yields fewer than 3 qualifying places is recorded as skipped in the plan and never retried. The plan run's response lists what it added, what it rejected and why, the searches it ran, and the reader cities it used (`audience`). If GA can't be read, the run still plans and reports the reason in `audienceError`.
+
+**Setting up Google Analytics for the planner** (once). The planner reads GA's BigQuery export rather than GA itself, because GA would not accept a service account as a user:
+1. GA → Admin → **BigQuery links** → link the property to a Google Cloud project; export type **Daily** only (free). GA creates the dataset `analytics_<property id>` on its first export, within about a day.
+2. In that project, create a service account and a JSON key for it. Give it **BigQuery Job User** on the project and **BigQuery Data Viewer** limited to the export dataset, for example:
+   `gcloud projects add-iam-policy-binding PROJECT --member=serviceAccount:EMAIL --role=roles/bigquery.dataViewer --condition='expression=resource.name.startsWith("projects/PROJECT/datasets/analytics_PROPERTY"),title=ga-export-only'`
+3. Set `GA_PROPERTY_ID` (GA → Admin → Property details) and `GA_SERVICE_ACCOUNT_JSON` (the key file's contents on one line, or its base64) in Vercel. Until the first export lands, plan runs report `audienceError` and plan as before.
 
 ### Where it runs: Vercel Cron + Vercel Blob
 
@@ -133,6 +140,9 @@ curl -X DELETE -H "Authorization: Bearer $CRON_SECRET" "https://<domain>/api/dra
 | `PLANNER_MODEL` | no | Model for the planner's search calls (defaults to `GEMINI_MODEL`) |
 | `PLANNER_FALLBACK_MODEL` | no | Used when that model is overloaded or slow (default `gemini-flash-lite-latest`) |
 | `DISABLE_PLANNER=1` | no | Turn the planner off; only `pipeline/topics.json` is written |
+| `GA_PROPERTY_ID` + `GA_SERVICE_ACCOUNT_JSON` | no | GA4 property and a service account key that can read its BigQuery export; the planner then favours the cities readers come from |
+| `GA_BQ_PROJECT` | no | Project holding the export (defaults to the key's own project) |
+| `GA_DAYS` / `GA_TOP_CITIES` / `GA_MIN_USERS` | no | Look-back window (default 28 days), cities passed to the planner (default 8), fewest readers per city (default 3) |
 
 ## Keyword bank (DataForSEO)
 

@@ -201,3 +201,25 @@ test('price symbols follow the country', () => {
   assert.equal(currencySymbol('GB'), '£');
   assert.equal(currencySymbol('CA'), '$');
 });
+
+test('reader cities from analytics lead the prompt and get their own searches', () => {
+  const audience = [
+    { city: 'Tokyo', country: 'Japan', users: 120 },
+    { city: 'London', country: 'United Kingdom', users: 45 },
+  ];
+  const prompt = scoutPrompt({ taxonomy, doneKeys: new Set(), today: '2026-12-14', count: 6, audience });
+  assert.match(prompt, /- Tokyo, Japan \(120 readers\)\n- London, United Kingdom \(45 readers\)/);
+  assert.match(prompt, /At least 3 of the 6 topics must be in these reader cities/);
+  assert.match(prompt, /"food events and new openings Tokyo December 2026"/);
+  const plain = scoutPrompt({ taxonomy, doneKeys: new Set(), today: '2026-12-14', count: 6 });
+  assert.doesNotMatch(plain, /reader cities/i);
+});
+
+test('with both real searches and reader cities, one topic can count toward both', () => {
+  const audience = [{ city: 'Tokyo', country: 'Japan', users: 120 }];
+  const keywords = [{ keyword: 'cafes to work in shibuya', scenario: 'laptop-friendly', volume: 900, difficulty: 20, position: 3, url: 'https://example.com/a', source: 'test', location: 'jp', fetchedAt: '2026-12-01' }];
+  const prompt = scoutPrompt({ taxonomy, doneKeys: new Set(), today: '2026-12-14', count: 6, audience, keywords });
+  assert.ok(prompt.indexOf('SEARCHES PEOPLE ALREADY MAKE') < prompt.indexOf('READERS'), 'searches come first, so "above" is right');
+  assert.match(prompt, /counts toward both/);
+  assert.doesNotMatch(scoutPrompt({ taxonomy, doneKeys: new Set(), today: '2026-12-14', count: 6, audience }), /counts toward both/);
+});

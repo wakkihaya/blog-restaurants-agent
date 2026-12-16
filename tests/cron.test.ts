@@ -11,6 +11,7 @@ import type { Env, Llm } from '../pipeline/types.js';
 import type { StoredArticle } from '../pipeline/store.js';
 import { fakeBlob } from './store.test.js';
 import { createRunLog, type RunLog } from '../pipeline/runs.js';
+import type { AudienceSource } from '../pipeline/audience.js';
 
 const req = (auth: string | null, url = 'https://x/api/cron/pipeline', method = 'GET'): Request =>
   new Request(url, { method, headers: auth ? { authorization: auth } : {} });
@@ -32,7 +33,7 @@ const fakeLlm: Llm = {
 
 let fixtures: Clients;
 test.before(async () => { fixtures = await fixtureClients(); });
-const setup = (env: Env = {}, { noLlm = false, searchLlm = null as SearchLlm | null, clients = undefined as Clients | undefined, runLog = undefined as RunLog | undefined } = {}) => {
+const setup = (env: Env = {}, { noLlm = false, searchLlm = null as SearchLlm | null, clients = undefined as Clients | undefined, runLog = undefined as RunLog | undefined, audience = null as AudienceSource | null } = {}) => {
   const sdk = fakeBlob();
   const runs = runLog ?? createRunLog({ token: 't', sdk });
   const deploys: (string | undefined)[] = [];
@@ -42,6 +43,7 @@ const setup = (env: Env = {}, { noLlm = false, searchLlm = null as SearchLlm | n
     makeStore: (e: Env) => createArticleStore({ token: e.BLOB_READ_WRITE_TOKEN, sdk }),
     makePlanDoc: (e: Env) => createJsonDoc(PLAN_PATH, { token: e.BLOB_READ_WRITE_TOKEN, sdk }),
     makeSearchLlm: () => searchLlm,
+    makeAudience: () => audience,
     deploy: async (url: string | undefined) => { deploys.push(url); return { triggered: true } as const; },
     makeRunLog: () => runs,
     today: () => '2026-12-14',
@@ -168,6 +170,32 @@ test('the plan run tops up the queue with scouted topics', async () => {
   const saved = parsePlan(await plan.read());
   assert.equal(saved.queue.length, 2);
   assert.equal(saved.districts[0].bounds.low.latitude, 41.398);
+});
+
+test('the plan run steers the scout toward the cities readers come from', async () => {
+  const prompts: string[] = [];
+  const llm: SearchLlm = { provider: 'gemini', ask: async (p: string) => { prompts.push(p); return { text: JSON.stringify({ topics: [gracia] }), sources: [], queries: ['q'], model: 'gemini-test' }; } };
+  const { planHandler } = setup({ PLANNER_TARGET: '30' }, {
+    searchLlm: llm,
+    clients: { ...fixtures, places: { ...fixtures.places, ...areaPlaces } },
+    audience: { topCities: async () => [{ city: 'Barcelona', country: 'Spain', users: 80 }] },
+  });
+  const body = await (await planHandler(req('Bearer abc'))).json();
+  assert.equal(body.status, 'planned');
+  assert.deepEqual(body.audience, ['Barcelona, Spain (80)']);
+  assert.match(prompts[0], /- Barcelona, Spain \(80 readers\)/);
+});
+
+test('an analytics failure is reported but never stops the plan run', async () => {
+  const { planHandler } = setup({ PLANNER_TARGET: '30' }, {
+    searchLlm: scoutLlm([gracia]),
+    clients: { ...fixtures, places: { ...fixtures.places, ...areaPlaces } },
+    audience: { topCities: async () => { throw new Error('GA report 403: no access'); } },
+  });
+  const body = await (await planHandler(req('Bearer abc'))).json();
+  assert.equal(body.status, 'planned');
+  assert.deepEqual(body.audience, []);
+  assert.equal(body.audienceError, 'GA report 403: no access');
 });
 
 test('the plan run is idle when enough topics are queued, and off without a Gemini key', async () => {
