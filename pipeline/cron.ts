@@ -1,8 +1,9 @@
 // Daily crons. Guides and the editorial plan live in Vercel Blob (no GitHub access needed).
 //
 //   /api/cron/plan       daily (two slots, so one failure is retried): tops up the plan with search-scouted
-//                        topics (Gemini + Google Search). Kept apart from writing: a slow search never eats
-//                        into the time a writing run needs.
+//                        topics (Gemini + Google Search), steered toward the cities readers come from
+//                        (Google Analytics, when configured). Kept apart from writing: a slow search never
+//                        eats into the time a writing run needs.
 //   /api/cron/pipeline   several times a day: writes the next topic (repo queue first, then the plan)
 //     default:         saved as published, then the Deploy Hook rebuilds the site
 //     AUTO_PUBLISH=0:  saved as a pending draft; publish it with api/drafts (see README)
@@ -14,6 +15,7 @@ import { addScouted, markSkipped, openTopics, parsePlan, skippedKeys, withPlan, 
 import { scout, type ScoutResult } from './scout.js';
 import { loadKeywordBank, openKeywords, type KeywordBank } from './keywords.js';
 import { createSearchLlm, type SearchLlm } from './llm.js';
+import { audienceFromEnv, type AudienceCity, type AudienceSource } from './audience.js';
 import { json, isAuthorized, safeError } from './http.js';
 import { runLogFromEnv, type RunJob, type RunLog, type RunRecord } from './runs.js';
 import type { Env, Log, PlacesClient } from './types.js';
@@ -30,6 +32,7 @@ export interface CronHandlerOptions {
   makeStore?: (env: Env) => ArticleStore;
   makePlanDoc?: (env: Env) => JsonDoc;
   makeSearchLlm?: (env: Env) => SearchLlm | null;
+  makeAudience?: (env: Env) => AudienceSource | null;
   deploy?: (hookUrl: string | undefined) => Promise<DeployResult>;
   makeRunLog?: (env: Env) => RunLog;
   today?: () => string;
@@ -101,6 +104,7 @@ interface TopUpInput extends Loaded {
   env: Env;
   llm: SearchLlm;
   places: PlacesClient;
+  audience: AudienceSource | null;
   today: string;
   log: Log;
   bank?: KeywordBank;
@@ -108,17 +112,48 @@ interface TopUpInput extends Loaded {
 
 const KEYWORDS_PER_SCOUT = 25;
 
+interface Audience {
+  cities: AudienceCity[];
+  error?: string;
+}
+
+/** Reader cities, or none: analytics only steers the plan, so a failure is logged and the run goes on. */
+async function readAudience(source: AudienceSource | null, log: Log): Promise<Audience> {
+  if (!source) return { cities: [] };
+  try {
+    const cities = await source.topCities();
+    log(`audience: ${cities.map((c) => `${c.city} (${c.users})`).join(', ') || 'no cities above the threshold'}`);
+    return { cities };
+  } catch (err) {
+    const error = safeError(err);
+    log(`audience not read: ${error}`);
+    return { cities: [], error };
+  }
+}
+
+interface TopUp {
+  plan: PlanState;
+  result: ScoutResult | null;
+  audience: Audience;
+}
+
 /** Scouts enough topics to reach the target; returns the updated plan and what the scout reported. */
-async function topUp({ env, llm, places, context, plan, done, today, log, bank }: TopUpInput): Promise<{ plan: PlanState; result: ScoutResult | null }> {
+async function topUp({ env, llm, places, audience: source, context, plan, done, today, log, bank }: TopUpInput): Promise<TopUp> {
   const open = openTopics(context.topics.queue, done).length;
   const count = Math.min(planTarget(env) - open, SCOUT_BATCH);
-  if (count <= 0) return { plan, result: null };
+  if (count <= 0) return { plan, result: null, audience: { cities: [] } };
+  const audience = await readAudience(source, log);
   const queued = new Set(plan.queue.map(topicKey));
   const used = new Set(plan.queue.flatMap((t) => (t.keyword ? [t.keyword] : [])));
   const keywords = openKeywords(bank ?? (await loadKeywordBank()), used, KEYWORDS_PER_SCOUT);
-  const result = await scout({ llm, places, taxonomy: context.taxonomy, doneKeys: new Set([...done, ...queued]), count, today, keywords, log });
-  return { plan: addScouted(plan, result, today), result };
+  const result = await scout({ llm, places, taxonomy: context.taxonomy, doneKeys: new Set([...done, ...queued]), count, today, keywords, audience: audience.cities, log });
+  return { plan: addScouted(plan, result, today), result, audience };
 }
+
+const audienceSummary = ({ cities, error }: Audience) => ({
+  audience: cities.map((c) => `${c.city}, ${c.country} (${c.users})`),
+  ...(error ? { audienceError: error } : {}),
+});
 
 const scoutSummary = (r: ScoutResult) => ({
   added: r.topics.map((t) => ({ topic: topicKey(t), workingTitle: t.workingTitle, why: t.why, ...(t.keyword ? { keyword: t.keyword } : {}) })),
@@ -131,8 +166,8 @@ const scoutSummary = (r: ScoutResult) => ({
 
 export function createPlanHandler({
   env = process.env, makeClients = liveClients, makeStore = storeFromEnv, makePlanDoc = planDocFromEnv,
-  makeSearchLlm = createSearchLlm, makeRunLog = runLogFromEnv, today = isoDay, now = Date.now,
-  log = (...a) => console.log('[plan]', ...a),
+  makeSearchLlm = createSearchLlm, makeAudience = (e) => audienceFromEnv(e), makeRunLog = runLogFromEnv, today = isoDay,
+  now = Date.now, log = (...a) => console.log('[plan]', ...a),
 }: CronHandlerOptions = {}): Handler {
   return recorded('plan', { env, makeRunLog, now, log }, async function handler(request) {
     if (!isAuthorized(request, env.CRON_SECRET)) return json(401, { ok: false, error: 'unauthorized' });
@@ -147,12 +182,12 @@ export function createPlanHandler({
       const loaded = await loadAll(store, planDoc);
       stage = 'scouting';
       const day = today();
-      const { plan, result } = await topUp({ ...loaded, env, llm, places: makeClients(env).places, today: day, log });
+      const { plan, result, audience } = await topUp({ ...loaded, env, llm, places: makeClients(env).places, audience: makeAudience(env), today: day, log });
       if (!result) return json(200, { ok: true, status: 'idle', reason: 'enough topics are already queued' });
       stage = 'saving';
       await planDoc.write(plan);
       log(`plan: +${result.topics.length} topics, +${result.districts.length} neighbourhoods`);
-      return json(200, { ok: true, status: 'planned', ...scoutSummary(result) });
+      return json(200, { ok: true, status: 'planned', ...scoutSummary(result), ...audienceSummary(audience) });
     } catch (err) {
       log(`failed while ${stage}: ${errorDetail(err)}`);
       return json(500, { ok: false, stage, error: safeError(err) });

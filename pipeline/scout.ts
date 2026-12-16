@@ -1,7 +1,8 @@
 // Topic scout: finds new neighbourhood + situation topics with Gemini and live Google Search,
 // then checks each neighbourhood against Google Maps before it can enter the plan.
 //
-//   coverage + today's regions -> [Gemini + Google Search] proposals (timely, coverage gaps)
+//   coverage + reader cities (GA4) + today's regions
+//                              -> [Gemini + Google Search] proposals (timely, coverage gaps)
 //                              -> [Places Text Search]     real neighbourhood? map viewport, size check
 //                              -> new districts (with bounds) + queued topics
 //
@@ -9,6 +10,7 @@
 import { citySlug } from '../src/lib/places.js';
 import { topicKey, type District, type Taxonomy } from '../src/types/content.js';
 import { extractJson, type SearchLlm, type SearchSource } from './llm.js';
+import type { AudienceCity } from './audience.js';
 import type { PlannedDistrict, PlannedTopic } from './plan.js';
 import type { KeywordRow } from './keywords.js';
 import { errorMessage, isRecord, type AreaMatch, type Bounds, type Log, type PlacesClient } from './types.js';
@@ -84,6 +86,8 @@ export interface ScoutPromptInput {
   count: number;
   /** Real searches to aim topics at (volume = monthly searches). */
   keywords?: readonly KeywordRow[];
+  /** Cities the site's readers come from (Google Analytics), most first. */
+  audience?: readonly AudienceCity[];
 }
 
 function keywordSection(keywords: readonly KeywordRow[]): string {
@@ -92,12 +96,29 @@ function keywordSection(keywords: readonly KeywordRow[]): string {
   return `\nSEARCHES PEOPLE ALREADY MAKE (from Google data):\n${lines}\nAim at least half the topics at one of these. Use the city or neighbourhood the search names (or, for a city-wide search, the neighbourhood in that city that best fits it), use the search's wording in workingTitle, and set "keyword" to the exact search. Other topics need a strong timely reason.\n`;
 }
 
-export function scoutPrompt({ taxonomy, doneKeys, today, count, keywords = [] }: ScoutPromptInput): string {
+/** Cities searched by name in step 1; the rest of the list is still in the prompt. */
+const AUDIENCE_SEARCHES = 3;
+
+function audienceSection(audience: readonly AudienceCity[], count: number, withKeywords: boolean): string {
+  if (!audience.length) return '';
+  const lines = audience.map((c) => `- ${c.city}, ${c.country} (${c.users} readers)`).join('\n');
+  return `
+READERS (cities this site's visitors came from recently, most first):
+${lines}
+At least ${Math.ceil(count / 2)} of the ${count} topics must be in these reader cities, starting from the top of the list. Pick neighbourhoods there that are not covered yet.${withKeywords ? ' A topic aimed at one of the searches above that is in a reader city counts toward both.' : ''}
+`;
+}
+
+export function scoutPrompt({ taxonomy, doneKeys, today, count, keywords = [], audience = [] }: ScoutPromptInput): string {
   const scenarios = taxonomy.scenarios.map((s) => `- ${s.slug}: ${s.label}. ${s.blurb}`).join('\n');
   const [r1, r2] = regionsFor(today);
   const month = new Date(`${today}T00:00:00Z`).toLocaleString('en', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const readerSearches = audience.slice(0, AUDIENCE_SEARCHES).map((c) => `- "food events and new openings ${c.city} ${month}"\n`).join('');
+  const spread = audience.length
+    ? `Spread: topics outside the reader cities focus on ${r1} and ${r2}.`
+    : `Spread: today focus on ${r1} and ${r2}; include at most one topic from a region outside those if it has a strong timely reason. At least half the topics should be in cities not listed above.`;
   return `Step 1: run these Google searches and read the results before anything else:
-- "food festivals and events ${r1} ${month}"
+${readerSearches}- "food festivals and events ${r1} ${month}"
 - "food festivals and events ${r2} ${month}"
 - "weather and season ${r1} and ${r2} ${month}"
 - "new restaurant and café neighbourhoods ${r1} ${r2}"
@@ -113,11 +134,11 @@ ${scenarios}
 
 ALREADY COVERED (do not repeat a neighbourhood + situation pair):
 ${coverageLines(taxonomy, doneKeys)}
-${keywordSection(keywords)}
+${keywordSection(keywords)}${audienceSection(audience, count, keywords.length > 0)}
 WHAT MAKES A GOOD TOPIC
 - Timely: the season or weather there now (rainy season, winter, heat), events, holidays, festivals or travel peaks in the next 4 weeks. Search for them.
 - Searched for: something travellers or locals actually look up (e.g. "cafés to work from in X", "late-night food in X").
-- Spread: today focus on ${r1} and ${r2}; include at most one topic from a region outside those if it has a strong timely reason. At least half the topics should be in cities not listed above.
+- ${spread}
 - The neighbourhood must be a real, named, compact area (1-4 km across), dense with cafés and restaurants, with good Google Maps coverage. Not a whole city, not a street, not a mall.
 - No two topics in the same neighbourhood.
 
@@ -191,6 +212,7 @@ export interface ScoutOptions {
   count: number;
   today: string;
   keywords?: readonly KeywordRow[];
+  audience?: readonly AudienceCity[];
   log?: Log;
 }
 
@@ -211,8 +233,8 @@ async function checkArea(places: ScoutOptions['places'], p: Proposal): Promise<C
   return { ok: true, area, bounds };
 }
 
-export async function scout({ llm, places, taxonomy, doneKeys, count, today, keywords = [], log = () => {} }: ScoutOptions): Promise<ScoutResult> {
-  const answer = await llm.ask(scoutPrompt({ taxonomy, doneKeys, today, count: count + 3, keywords }));
+export async function scout({ llm, places, taxonomy, doneKeys, count, today, keywords = [], audience = [], log = () => {} }: ScoutOptions): Promise<ScoutResult> {
+  const answer = await llm.ask(scoutPrompt({ taxonomy, doneKeys, today, count: count + 3, keywords, audience }));
   const offered = new Set(keywords.map((k) => k.keyword));
   const proposals = parseProposals(extractJson(answer.text), new Set(taxonomy.scenarios.map((s) => s.slug)));
   log(`scout (${answer.model}): ${proposals.length} proposals from ${answer.queries.length} searches (${answer.sources.length} sources): ${answer.queries.slice(0, 8).join(' | ')}`);
