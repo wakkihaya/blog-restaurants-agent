@@ -38,6 +38,13 @@ export async function loadLunchBlobs(env: Env = process.env, sdk: BlobSdk = blob
   return [...bySlug.values()];
 }
 
+/** Removes one post, and its legacy copy, from Blob. */
+export async function deleteLunchBlob(slug: string, env: Env = process.env, sdk: BlobSdk = blobSdk as BlobSdk): Promise<void> {
+  const { auth } = authFrom(env);
+  await sdk.del(lunchBlobPath(slug), auth);
+  await sdk.del(legacyLunchBlobPath(slug), auth);
+}
+
 /** Writes (or overwrites) one post under articles/published/, then removes its legacy copy. */
 export async function saveLunchBlob(city: LunchCity, env: Env = process.env, sdk: BlobSdk = blobSdk as BlobSdk): Promise<unknown> {
   const access = authFrom(env);

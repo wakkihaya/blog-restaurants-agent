@@ -15,14 +15,16 @@ const req = (method: string, body?: unknown, auth = 'Bearer s3cret', url = 'http
 function setup() {
   const saved: LunchCity[] = [];
   const deploys: (string | undefined)[] = [];
+  const removed: string[] = [];
   const handler = createLunchHandler({
     env: { CRON_SECRET: 's3cret', VERCEL_DEPLOY_HOOK_URL: 'https://api.vercel.com/hook' },
     save: async (c) => { saved.push(c); },
-    load: async () => [...saved, { slug: 'broken' }],
+    load: async () => [...saved, { slug: 'broken' }].filter((p) => !removed.includes(p.slug)),
+    remove: async (slug) => { removed.push(slug); },
     deploy: async (u) => { deploys.push(u); return { triggered: true }; },
     log: quiet,
   });
-  return { handler, saved, deploys };
+  return { handler, saved, deploys, removed };
 }
 
 test('the endpoint refuses callers without the secret', async () => {
@@ -49,7 +51,7 @@ test('one invalid post means nothing is saved', async () => {
   const { handler, saved } = setup();
   const res = await handler(req('POST', [post('a'), { ...post('b'), videos: [] }]));
   assert.equal(res.status, 400);
-  assert.match((await res.json()).details.join(' '), /^b: needs at least 3 videos/);
+  assert.match((await res.json()).details.join(' '), /^b: needs at least 1 video/);
   assert.equal(saved.length, 0);
   assert.equal((await handler(req('POST', '{nope'))).status, 400);
   assert.equal((await handler(req('PUT', [post('a')]))).status, 405);
@@ -67,4 +69,14 @@ test('GET lists what is in Blob and flags invalid posts', async () => {
   const body = await (await handler(req('GET'))).json();
   assert.equal(body.count, 2);
   assert.deepEqual(body.posts.map((p: { slug: string; valid: boolean }) => [p.slug, p.valid]), [['a', true], ['broken', false]]);
+});
+
+test('prune=1 removes stored posts that are not in the upload', async () => {
+  const { handler, removed } = setup();
+  await handler(req('POST', [post('a'), post('b')]));
+  const res = await handler(req('POST', [post('a')], undefined, 'https://x/api/lunch?prune=1'));
+  assert.deepEqual((await res.json()).removed, ['b', 'broken']);
+  assert.deepEqual(removed, ['b', 'broken']);
+  const plain = await (await handler(req('POST', [post('a')]))).json();
+  assert.deepEqual(plain.removed, [], 'nothing removed without prune');
 });

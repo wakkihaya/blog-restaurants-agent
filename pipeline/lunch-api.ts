@@ -1,10 +1,11 @@
 // Upload endpoint for "Lunch in my city" posts (api/lunch). Auth: Bearer ADMIN_SECRET, or CRON_SECRET if unset.
 //   GET                  list the posts in Blob (slug, city, video count)
-//   POST [?deploy=1]     body: one post or a list; all are validated, then saved to Blob
+//   POST [?deploy=1][&prune=1]  body: one post or a list; all are validated, then saved to Blob;
+//                        prune=1 then removes every stored post not in the body
 //                        under articles/published/ (nothing is saved if any is invalid); deploy=1 then calls the Deploy Hook
 // The Blob store authenticates with the deployment's own credentials, so uploads go through here.
 import { validateLunchCity, type LunchCity } from '../src/lib/lunch.js';
-import { loadLunchBlobs, saveLunchBlob } from './lunch-store.js';
+import { deleteLunchBlob, loadLunchBlobs, saveLunchBlob } from './lunch-store.js';
 import { triggerDeploy, type DeployResult } from './store.js';
 import { isAuthorized, json, safeError } from './http.js';
 import type { Handler } from './cron.js';
@@ -16,6 +17,7 @@ export interface LunchHandlerOptions {
   env?: Env;
   save?: (city: LunchCity, env: Env) => Promise<unknown>;
   load?: (env: Env) => Promise<unknown[]>;
+  remove?: (slug: string, env: Env) => Promise<unknown>;
   deploy?: (hookUrl: string | undefined) => Promise<DeployResult>;
   log?: Log;
 }
@@ -34,7 +36,7 @@ export function lunchBatchErrors(items: readonly unknown[]): string[] {
   ];
 }
 
-export function createLunchHandler({ env = process.env, save = saveLunchBlob, load = loadLunchBlobs, deploy = triggerDeploy, log = (...a) => console.log('[lunch]', ...a) }: LunchHandlerOptions = {}): Handler {
+export function createLunchHandler({ env = process.env, save = saveLunchBlob, load = loadLunchBlobs, remove = deleteLunchBlob, deploy = triggerDeploy, log = (...a) => console.log('[lunch]', ...a) }: LunchHandlerOptions = {}): Handler {
   async function post(request: Request): Promise<Response> {
     let body: unknown;
     try {
@@ -47,8 +49,13 @@ export function createLunchHandler({ env = process.env, save = saveLunchBlob, lo
     if (errors.length) return json(400, { ok: false, error: 'nothing saved', details: errors });
     for (const city of items as LunchCity[]) await save(city, env);
     log(`saved ${items.length} lunch posts`);
-    const wantDeploy = new URL(request.url).searchParams.get('deploy') === '1';
-    return json(200, { ok: true, saved: (items as LunchCity[]).map((c) => c.slug), ...(wantDeploy ? { deploy: await deploy(env.VERCEL_DEPLOY_HOOK_URL) } : {}) });
+    const params = new URL(request.url).searchParams;
+    const keep = new Set((items as LunchCity[]).map((c) => c.slug));
+    const removed = params.get('prune') === '1' ? (await load(env)).map(slugOf).filter((s) => s !== '?' && !keep.has(s)) : [];
+    for (const slug of removed) await remove(slug, env);
+    if (removed.length) log(`removed ${removed.join(', ')}`);
+    const wantDeploy = params.get('deploy') === '1';
+    return json(200, { ok: true, saved: [...keep], removed, ...(wantDeploy ? { deploy: await deploy(env.VERCEL_DEPLOY_HOOK_URL) } : {}) });
   }
 
   async function list(): Promise<Response> {

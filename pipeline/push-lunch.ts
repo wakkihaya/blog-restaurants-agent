@@ -1,5 +1,6 @@
 // Uploads "Lunch in my city" posts from a local folder to Vercel Blob, through the site's /api/lunch.
-//   npm run lunch:push -- <folder> [--site https://localeatery.food] [--deploy]
+//   npm run lunch:push -- <folder> [--site https://localeatery.food] [--deploy] [--prune]
+// --prune removes posts from Blob that are not in the folder.
 // Every file is checked here and again by the endpoint; nothing is saved if any file is invalid.
 // Auth: ADMIN_SECRET, or CRON_SECRET, from .env. The Blob store only trusts the deployment itself,
 // so uploads go through the live site rather than straight to Blob.
@@ -22,7 +23,8 @@ async function main(): Promise<void> {
   const { items, errors } = await readLunchDir(resolve(dir));
   const problems = [...errors, ...lunchBatchErrors(items)];
   if (problems.length) throw new Error(`not uploading, fix these first:\n${problems.join('\n')}`);
-  const url = new URL(`/api/lunch${args.includes('--deploy') ? '?deploy=1' : ''}`, flag(args, '--site') ?? siteConfig.url);
+  const query = new URLSearchParams([...(args.includes('--deploy') ? [['deploy', '1']] : []), ...(args.includes('--prune') ? [['prune', '1']] : [])]);
+  const url = new URL(`/api/lunch${query.size ? `?${query}` : ''}`, flag(args, '--site') ?? siteConfig.url);
   const res = await fetch(url, { method: 'POST', headers: { authorization: `Bearer ${secret}`, 'content-type': 'application/json' }, body: JSON.stringify(items) });
   const body = await res.text();
   if (!res.ok) throw new Error(`upload failed with HTTP ${res.status}: ${body}`);

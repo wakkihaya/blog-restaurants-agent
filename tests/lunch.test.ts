@@ -36,8 +36,8 @@ test('the title names the trend and the city', () => {
 });
 
 test('validation rejects thin posts, repeated ids and urls that do not match the id', () => {
-  const thin = city({ videos: [video('7714895631109606687')] });
-  assert.ok(validateLunchCity(thin).some((e) => e.includes('at least 3 videos')));
+  assert.deepEqual(validateLunchCity(city({ videos: [video('7714895631109606687')] })), [], 'one real trend video is enough');
+  assert.ok(validateLunchCity(city({ videos: [] })).some((e) => e.includes('at least 1 video')));
   const repeat = city({ videos: [video('7714895631109606687'), video('7714895631109606687'), video('7714895631109606689')] });
   assert.ok(validateLunchCity(repeat).includes('videos repeat an id'));
   const wrongUrl = city({ videos: [video('7714895631109606687', { url: 'https://evil.example/video/7714895631109606687' }), video('7714895631109606688'), video('7714895631109606689')] });
