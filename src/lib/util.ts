@@ -10,7 +10,9 @@ export const img = (seed: string, w: number, h: number): string =>
 export const mapsSearchUrl = (place: Pick<Place, 'name' | 'address' | 'mapsUri'>): string =>
   place.mapsUri || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place.name} ${place.address}`)}`;
 
-export const compactNumber = (n: number): string => (n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : String(n));
+const trim = (n: number): string => n.toFixed(1).replace(/\.0$/, '');
+export const compactNumber = (n: number): string =>
+  n >= 999_950 ? `${trim(n / 1_000_000)}M` : n >= 1000 ? `${trim(n / 1000)}k` : String(n);
 
 export const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
 

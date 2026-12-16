@@ -120,7 +120,7 @@ export function EmptyState({ what }: { what: string }) {
 }
 
 // Hand-drawn-ish district map: pins positioned from lat/lng inside the bounding box.
-export function MiniMap({ places }: { places: Place[] }) {
+export function MiniMap({ places }: { places: Pick<Place, 'id' | 'name' | 'lat' | 'lng'>[] }) {
   const W = 260, H = 200, PAD = 28;
   const lats = places.map((p) => p.lat), lngs = places.map((p) => p.lng);
   const [minLat, maxLat, minLng, maxLng] = [Math.min(...lats), Math.max(...lats), Math.min(...lngs), Math.max(...lngs)];

@@ -4,6 +4,7 @@ import { validateArticle } from '../lib/validate.js';
 import { img } from '../lib/util.js';
 import { hasBlobCredentials, planDocFromEnv, storeFromEnv, type JsonDoc } from '../../pipeline/store.js';
 import { parsePlan } from '../../pipeline/plan.js';
+import { isLunchPost } from '../../pipeline/lunch-store.js';
 import type { PhotoSigner } from '../../pipeline/photo.js';
 
 interface BlobSource { load(state: 'published'): Promise<unknown[]> }
@@ -12,7 +13,7 @@ export interface BlobOptions {
   env?: NodeJS.ProcessEnv | Record<string, string | undefined>;
   makeStore?: (env: Record<string, string | undefined>) => BlobSource;
   makePlanDoc?: (env: Record<string, string | undefined>) => Pick<JsonDoc, 'read'>;
-  /** Raw "Lunch in my city" posts (defaults to Blob lunch-in-my-city/). */
+  /** Raw "Lunch in my city" posts (defaults to Blob articles/published/lunch-in-my-city-*). */
   loadLunch?: (env: Record<string, string | undefined>) => Promise<unknown[]>;
   log?: (message: string) => void;
 }
@@ -34,10 +35,11 @@ const withImages = (signer: PhotoSigner | null) => (a: Article): BuiltArticle =>
   };
 };
 
-/** Articles the cron published to Blob. A bad one is skipped, never fatal, so a pipeline mistake can't take the site down. */
+/** Articles the cron published to Blob. A bad one is skipped, never fatal, so a pipeline mistake can't take the site down.
+ *  Lunch posts share articles/published/ and are loaded separately (pipeline/lunch-store.ts). */
 export async function loadBlobArticles(taxonomy: Taxonomy, { env = process.env, makeStore = storeFromEnv, log = console.warn }: BlobOptions = {}): Promise<Article[]> {
   if (!hasBlobCredentials(env)) return [];
-  const items = await makeStore(env).load('published');
+  const items = (await makeStore(env).load('published')).filter((item) => !isLunchPost(item));
   return items.filter((item): item is Article => {
     const errors = validateArticle(item, taxonomy);
     if (errors.length) log(`[build] skipping Blob article ${(item as { slug?: string })?.slug ?? '?'}: ${errors.join('; ')}`);

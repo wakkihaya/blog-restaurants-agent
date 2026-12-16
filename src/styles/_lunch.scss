@@ -15,10 +15,13 @@
 .tt__meta, .tt__summary { color: var(--muted); font-size: 0.85rem; }
 .tt__spots { font-size: 0.95rem; }
 .lunch-note { color: var(--muted); font-size: 0.9rem; padding-bottom: var(--space-md); max-width: 46rem; }
+.tt--inline { grid-template-columns: minmax(0, 220px) 1fr; gap: 1.25rem; margin: 1.5rem 0; padding: 0.75rem; box-shadow: none; }
+.tt--inline .tt__body { padding: 0.25rem 0; font-size: 0.95rem; }
+.place__best { margin: 0.25rem 0 0; color: var(--muted); font-style: italic; }
 .lunch-others h2 { font-size: 1.4rem; }
 .lunch-card .card__body { padding-top: 1.6rem; }
 
 @media (max-width: 720px) {
-  .tt { grid-template-columns: 1fr; }
+  .tt, .tt--inline { grid-template-columns: 1fr; }
   .tt__frame { max-width: 340px; width: 100%; margin-inline: auto; }
 }
