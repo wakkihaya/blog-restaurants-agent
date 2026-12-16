@@ -134,7 +134,7 @@ test('lunch-only cities are added after the taxonomy cities', () => {
   const cities = citiesWithLunch(taxonomy, lunch);
   assert.deepEqual(cities.map((c) => c.slug), ['san-francisco', 'washington-d-c']);
   assert.equal(cities[1].districts.length, 0);
-  assert.equal(lunchFor(lunch, cities[0])?.slug, 'san-francisco');
+  assert.deepEqual(lunchFor(lunch, cities[0]).map((l) => l.slug), ['san-francisco']);
 });
 
 test('pages embed each video and link the other cities', () => {
@@ -149,4 +149,28 @@ test('pages embed each video and link the other cities', () => {
   assert.ok(html.includes('href="/city/san-francisco/"'), 'breadcrumb goes to the city');
   const card = render(h(LunchCard, { city: austin }));
   assert.ok(card.includes('Lunch in my city | Austin') && card.includes('/guides/lunch-in-my-city-austin/'));
+});
+
+test('a city can have several articles, each titled by its angle', async () => {
+  const general = city();
+  const angled = city({ slug: 'san-francisco-dumplings', angle: 'Dumpling counters' });
+  const other = city({ slug: 'austin-tacos', city: 'Austin', angle: 'Taco trucks' });
+  assert.equal(lunchTitle(angled), 'Lunch in my city | San Francisco: Dumpling counters');
+  assert.equal(lunchPath(angled), '/guides/lunch-in-my-city-san-francisco-dumplings/');
+  assert.deepEqual(validateLunchCity(angled), []);
+  assert.ok(validateLunchCity(city({ angle: 'x'.repeat(61) })).some((e) => e.includes('angle')));
+  const taxonomy = { scenarios: [], districts: [] };
+  assert.deepEqual(citiesWithLunch(taxonomy, [angled, general, other]).map((c) => c.slug), ['san-francisco', 'austin'], 'one hub per city');
+  assert.deepEqual(lunchFor([angled, general], { slug: 'san-francisco' }).map((l) => l.slug), ['san-francisco', 'san-francisco-dumplings'], 'general article first');
+  const html = render(h(LunchCityPage, { city: general, cities: [general, angled, other] }));
+  assert.match(html, /More lunch in San Francisco/);
+  assert.match(html, /href="\/guides\/lunch-in-my-city-san-francisco-dumplings\/"[^>]*>Dumpling counters</);
+  assert.match(html, /href="\/guides\/lunch-in-my-city-austin-tacos\/"[^>]*>Austin</);
+
+  const out = await mkdtemp(join(tmpdir(), 'lunch-angles-'));
+  await build({ outDir: out, blob: { ...sampleBlob(), loadLunch: async () => [general, angled] } });
+  const hub = await readFile(join(out, 'city/san-francisco/index.html'), 'utf8');
+  assert.match(hub, /Lunch in my city \| San Francisco<\/h3>/);
+  assert.match(hub, /Lunch in my city \| San Francisco: Dumpling counters<\/h3>/);
+  await readFile(join(out, 'guides/lunch-in-my-city-san-francisco-dumplings/index.html'), 'utf8');
 });

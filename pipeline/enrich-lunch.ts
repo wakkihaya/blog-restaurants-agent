@@ -5,7 +5,7 @@
 // Facts come from Google Maps only; a spot Google can't match confidently stays a video-only mention.
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { validateLunchCity, type LunchCity, type LunchSpot } from '../src/lib/lunch.js';
+import { lunchTitle, validateLunchCity, type LunchCity, type LunchSpot } from '../src/lib/lunch.js';
 import type { Faq } from '../src/types/content.js';
 import { hoursSummary, priceSymbol } from './draft.js';
 import { createLlm, extractJson } from './llm.js';
@@ -130,13 +130,13 @@ export function pickSpots<T extends Pick<SpotFacts, 'videoIds' | 'reviewCount'>>
 export function buildLunchPrompt(city: LunchCity, spots: readonly SpotFacts[]): string {
   const videos = city.videos.map((v) => ({ id: v.id, spot: v.spot, neighbourhood: v.neighbourhood, note: v.note, views: v.views, postedAt: v.postedAt }));
   const places = spots.map((s) => ({ id: s.id, name: s.name, category: s.category, rating: s.rating, reviewCount: s.reviewCount, price: s.priceLevel, address: s.address, hours: s.hours, videoIds: s.videoIds, reviews: s.reviews.map((r) => r.text.slice(0, 400)) }));
-  return `You are an editor at Local Eatery, a food guide. Write an article titled "Lunch in my city | ${city.city}" from the TikTok "lunch in my city" videos and Google Maps facts below.
+  return `You are an editor at Local Eatery, a food guide. Write an article titled "${lunchTitle(city)}" from the TikTok "lunch in my city" videos and Google Maps facts below.
 
 Voice: a well-edited city food guide. Clear, specific, warm, confident. Full sentences that read like an article, not a list of video captions. Name places and neighbourhoods, say what to order and why it suits lunch. No hype words (must-try, hidden gem, foodie, vibes), no emojis, no exclamation marks, no em dashes. Do not refer to "creators" or "TikTokers" more than once in the whole piece; write about the food and the city.
 
 Facts: use only what is in the data. Prices and dishes come only from the video notes. Ratings, review counts, addresses and hours come only from the Google Maps data. Never quote review text word for word; you may sum up what reviewers mention. If something is not in the data, leave it out.
 
-Return one JSON object with exactly these keys:
+${city.angle ? `This article's angle is "${city.angle}": keep the whole piece about that.\n\n` : ''}Return one JSON object with exactly these keys:
 - "description": one sentence, at most 155 characters, for search results.
 - "quickAnswer": two or three sentences that answer "where should I get lunch in ${city.city}?" naming the strongest picks.
 - "intro": array of 2 or 3 paragraphs (60 to 110 words each) setting out what lunch in ${city.city} looks like in these videos: the kinds of food, neighbourhoods and price range, and how to use this guide.

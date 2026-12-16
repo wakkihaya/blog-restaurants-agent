@@ -21,13 +21,14 @@ export function citiesFrom(taxonomy: Taxonomy): City[] {
 export function citiesWithLunch(taxonomy: Taxonomy, lunch: readonly LunchCity[]): City[] {
   const cities = citiesFrom(taxonomy);
   const known = new Set(cities.map((c) => c.slug));
-  const extra = lunch.filter((l) => !known.has(citySlug(l))).map((l) => ({ slug: citySlug(l), name: l.city, country: l.country, districts: [] }));
-  return [...cities, ...extra];
+  const extra = new Map(lunch.filter((l) => !known.has(citySlug(l))).map((l) => [citySlug(l), { slug: citySlug(l), name: l.city, country: l.country, districts: [] }]));
+  return [...cities, ...extra.values()];
 }
 
 /** The lunch post for a city, if there is one. */
-export const lunchFor = (lunch: readonly LunchCity[], city: Pick<City, 'slug'>): LunchCity | undefined =>
-  lunch.find((l) => citySlug(l) === city.slug);
+/** A city's lunch articles: the general one first, then the angled ones by title. */
+export const lunchFor = (lunch: readonly LunchCity[], city: Pick<City, 'slug'>): LunchCity[] =>
+  lunch.filter((l) => citySlug(l) === city.slug).sort((a, b) => Number(Boolean(a.angle)) - Number(Boolean(b.angle)) || (a.angle ?? '').localeCompare(b.angle ?? ''));
 
 export const articlesInCity = (articles: BuiltArticle[], city: City): BuiltArticle[] =>
   articles.filter((a) => city.districts.some((d) => d.slug === a.district));

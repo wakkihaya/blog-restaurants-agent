@@ -88,8 +88,8 @@ async function emitHubs(ctx: Ctx): Promise<void> {
     const title = `${c.name} food guides by neighbourhood and situation`;
     const description = c.districts.length
       ? `Where to eat and drink in ${c.name}, neighbourhood by neighbourhood: ${c.districts.map((d) => d.name).join(', ')}.`
-      : `Where to eat in ${c.name}: ${lunch ? lunchTitle(lunch) : 'guides coming soon'}, with the lunch spots TikTok creators film.`;
-    await emit(ctx, { path, title, description, image: shareImage(ctx, { title: `${c.name} food guides by neighbourhood`, eyebrow: `${c.name} · ${c.country}` }, list[0]), noindex: !list.length && !lunch, jsonLd: collectionLd(site, { name: title, description, path, articles: list, crumbs: cityCrumbs(c) }) },
+      : `Where to eat in ${c.name}: ${lunch.length ? lunch.map(lunchTitle).join('; ') : 'guides coming soon'}, with the lunch spots TikTok creators film.`;
+    await emit(ctx, { path, title, description, image: shareImage(ctx, { title: `${c.name} food guides by neighbourhood`, eyebrow: `${c.name} · ${c.country}` }, list[0]), noindex: !list.length && !lunch.length, jsonLd: collectionLd(site, { name: title, description, path, articles: list, crumbs: cityCrumbs(c) }) },
       <CityPage city={c} taxonomy={taxonomy} articles={articles} lunch={lunch} />, newest(list, latest));
   }
 }
