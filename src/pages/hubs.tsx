@@ -1,14 +1,16 @@
 // Listing pages: situation and neighbourhood hubs, cities index, city page.
-import type { BuiltArticle, City, District, SiteConfig, Taxonomy } from '../types/content.js';
-import { articlesInCity, citiesFrom } from '../lib/places.js';
+import type { BuiltArticle, City, District, Taxonomy } from '../types/content.js';
+import type { LunchCity } from '../lib/lunch.js';
+import { articlesInCity, lunchFor } from '../lib/places.js';
+import { LunchCard } from './lunch.js';
 import { img, plural } from '../lib/util.js';
 import { ArticleCard, Breadcrumbs, EmptyState, Icon, SectionHead, ctxFor } from '../components/ui.js';
 
-const Cards = ({ articles, taxonomy, what }: { articles: BuiltArticle[]; taxonomy: Taxonomy; what: string }) => (
+const Cards = ({ articles, taxonomy, what, lunch }: { articles: BuiltArticle[]; taxonomy: Taxonomy; what: string; lunch?: LunchCity }) => (
   <div class="wrap hub-grid section-pad">
-    {articles.length
-      ? articles.map((a, i) => <ArticleCard key={a.slug} article={a} ctx={ctxFor(a, taxonomy)} i={i} />)
-      : <EmptyState what={what} />}
+    {lunch && <LunchCard city={lunch} />}
+    {articles.map((a, i) => <ArticleCard key={a.slug} article={a} ctx={ctxFor(a, taxonomy)} i={i} />)}
+    {!articles.length && !lunch && <EmptyState what={what} />}
   </div>
 );
 
@@ -52,7 +54,7 @@ function DistrictTile({ district, guides }: { district: District; guides: BuiltA
   );
 }
 
-export function CitiesIndex({ taxonomy, articles }: { taxonomy: Taxonomy; articles: BuiltArticle[] }) {
+export function CitiesIndex({ cities, articles, lunch }: { cities: City[]; articles: BuiltArticle[]; lunch: LunchCity[] }) {
   return (
     <>
       <Breadcrumbs items={[{ name: 'Home', path: '/' }, { name: 'Cities', path: '/cities/' }]} />
@@ -62,12 +64,15 @@ export function CitiesIndex({ taxonomy, articles }: { taxonomy: Taxonomy; articl
         <p class="hub-hero__lede">We write about neighbourhoods, not whole cities. A neighbourhood is small enough to walk between every place in a guide.</p>
       </header>
       <div class="wrap section-pad city-groups">
-        {citiesFrom(taxonomy).map((c) => (
+        {cities.map((c) => (
           <section key={c.slug} class="city-group" aria-labelledby={`city-${c.slug}`}>
             <SectionHead eyebrow={c.country} title={c.name} id={`city-${c.slug}`}>
               <a class="btn btn--ghost" href={`/city/${c.slug}/`}>{c.name} guides <Icon name="arrow" /></a>
             </SectionHead>
-            <div class="district-list">{c.districts.map((d) => <DistrictTile key={d.slug} district={d} guides={guidesIn(articles, d)} />)}</div>
+            <div class="district-list">
+              {c.districts.map((d) => <DistrictTile key={d.slug} district={d} guides={guidesIn(articles, d)} />)}
+              {lunchFor(lunch, c) && <LunchCard city={lunchFor(lunch, c)!} />}
+            </div>
           </section>
         ))}
       </div>
@@ -75,23 +80,24 @@ export function CitiesIndex({ taxonomy, articles }: { taxonomy: Taxonomy; articl
   );
 }
 
-export function CityPage({ city, taxonomy, articles }: { city: City; taxonomy: Taxonomy; articles: BuiltArticle[] }) {
+export function CityPage({ city, taxonomy, articles, lunch }: { city: City; taxonomy: Taxonomy; articles: BuiltArticle[]; lunch?: LunchCity }) {
   const list = articlesInCity(articles, city);
+  const guides = list.length + (lunch ? 1 : 0);
   return (
     <>
       <Breadcrumbs items={[{ name: 'Home', path: '/' }, { name: 'Cities', path: '/cities/' }, { name: city.name, path: `/city/${city.slug}/` }]} />
       <header class="hub-hero wrap">
         <Icon name="pin" />
         <span class="eyebrow hub-hero__eyebrow">{city.country}</span>
-        <h1>{city.name}, by neighbourhood</h1>
-        <p class="hub-hero__lede">{plural(list.length, 'situational guide')} across {plural(city.districts.length, 'neighbourhood')} of {city.name}.</p>
-        <div class="chips hub-hero__actions">
+        <h1>{city.districts.length ? `${city.name}, by neighbourhood` : `Where to eat in ${city.name}`}</h1>
+        <p class="hub-hero__lede">{city.districts.length ? `${plural(guides, 'guide')} across ${plural(city.districts.length, 'neighbourhood')} of ${city.name}.` : `${plural(guides, 'guide')} so far. Neighbourhood guides for ${city.name} are on the way.`}</p>
+        {city.districts.length > 0 && <div class="chips hub-hero__actions">
           <a class="btn btn--primary" href={`/guides/?city=${city.slug}`}>Search {city.name} <Icon name="search" /></a>
           {taxonomy.scenarios.map((s) => <a key={s.slug} class="chip" href={`/guides/?city=${city.slug}&scenario=${s.slug}`}><Icon name={s.icon} /> {s.short}</a>)}
-        </div>
+        </div>}
       </header>
       <div class="wrap district-list">{city.districts.map((d) => <DistrictTile key={d.slug} district={d} guides={guidesIn(articles, d)} />)}</div>
-      <Cards articles={list} taxonomy={taxonomy} what={`${city.name}`} />
+      <Cards articles={list} taxonomy={taxonomy} what={`${city.name}`} lunch={lunch} />
     </>
   );
 }

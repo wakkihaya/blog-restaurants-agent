@@ -12,6 +12,8 @@ export interface BlobOptions {
   env?: NodeJS.ProcessEnv | Record<string, string | undefined>;
   makeStore?: (env: Record<string, string | undefined>) => BlobSource;
   makePlanDoc?: (env: Record<string, string | undefined>) => Pick<JsonDoc, 'read'>;
+  /** Raw "Lunch in my city" posts (defaults to Blob lunch-in-my-city/). */
+  loadLunch?: (env: Record<string, string | undefined>) => Promise<unknown[]>;
   log?: (message: string) => void;
 }
 

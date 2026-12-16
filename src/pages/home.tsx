@@ -4,7 +4,8 @@
 //   3. Situations: one tile per situation
 //   4. Latest guides
 import type { BuiltArticle, City, SiteConfig, Taxonomy, Topic } from '../types/content.js';
-import { articlesInCity, citiesFrom } from '../lib/places.js';
+import type { LunchCity } from '../lib/lunch.js';
+import { articlesInCity, citiesFrom, citiesWithLunch, lunchFor } from '../lib/places.js';
 import { img, plural } from '../lib/util.js';
 import { ArticleCard, Icon, SectionHead, ctxFor } from '../components/ui.js';
 import { Finder } from '../components/finder.js';
@@ -14,17 +15,19 @@ interface HomeProps {
   articles: BuiltArticle[];
   taxonomy: Taxonomy;
   upcoming: Topic[];
+  lunch?: LunchCity[];
 }
 
-function CityCard({ city, guides, i }: { city: City; guides: BuiltArticle[]; i: number }) {
+function CityCard({ city, guides, i, extra = 0 }: { city: City; guides: BuiltArticle[]; i: number; extra?: number }) {
+  const count = guides.length + extra;
   return (
-    <a class={`city-card reveal${guides.length ? '' : ' city-card--soon'}`} style={`--i:${i}`} href={`/city/${city.slug}/`}>
+    <a class={`city-card reveal${count ? '' : ' city-card--soon'}`} style={`--i:${i}`} href={`/city/${city.slug}/`}>
       <img src={guides[0]?.heroSrc ?? img(`city-${city.slug}`, 640, 420)} alt="" loading="lazy" width={640} height={420} />
       <span class="city-card__body">
         <span class="mono city-card__country">{city.country}</span>
         <span class="city-card__name">{city.name}</span>
         <span class="city-card__meta">
-          {guides.length ? plural(guides.length, 'guide') : 'Coming soon'} · {plural(city.districts.length, 'neighbourhood')}
+          {count ? plural(count, 'guide') : 'Coming soon'}{city.districts.length ? ` · ${plural(city.districts.length, 'neighbourhood')}` : ''}
         </span>
       </span>
     </a>
@@ -82,18 +85,18 @@ function Latest({ articles, taxonomy, upcoming }: { articles: BuiltArticle[]; ta
   );
 }
 
-export function HomePage({ site, articles, taxonomy, upcoming }: HomeProps) {
-  const cities = citiesFrom(taxonomy);
+export function HomePage({ site, articles, taxonomy, upcoming, lunch = [] }: HomeProps) {
+  const cities = citiesWithLunch(taxonomy, lunch);
   return (
     <>
-      <Hero site={site} cities={cities} taxonomy={taxonomy} />
+      <Hero site={site} cities={citiesFrom(taxonomy)} taxonomy={taxonomy} />
       <section class="section" aria-labelledby="city-h">
         <div class="wrap">
           <SectionHead eyebrow="Browse by city" title="Pick a city" id="city-h">
             <a class="btn btn--ghost" href="/cities/">All cities <Icon name="arrow" /></a>
           </SectionHead>
           <div class="city-grid">
-            {cities.map((c, i) => <CityCard key={c.slug} city={c} guides={articlesInCity(articles, c)} i={i} />)}
+            {cities.map((c, i) => <CityCard key={c.slug} city={c} guides={articlesInCity(articles, c)} extra={lunchFor(lunch, c) ? 1 : 0} i={i} />)}
           </div>
         </div>
       </section>

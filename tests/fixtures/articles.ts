@@ -11,5 +11,5 @@ export const sampleArticles = async (): Promise<Article[]> =>
 /** Build option that serves the sample guides as if they were published to Blob. */
 export const sampleBlob = async (plan: unknown = null): Promise<BlobOptions> => {
   const articles = await sampleArticles();
-  return { env: { BLOB_READ_WRITE_TOKEN: 'test' }, makeStore: () => ({ load: async () => articles }), makePlanDoc: () => ({ read: async () => plan }) };
+  return { env: { BLOB_READ_WRITE_TOKEN: 'test' }, makeStore: () => ({ load: async () => articles }), makePlanDoc: () => ({ read: async () => plan }), loadLunch: async () => [] };
 };

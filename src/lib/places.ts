@@ -1,5 +1,6 @@
 // Geography helpers: cities are derived from the districts in taxonomy.json.
 import type { BuiltArticle, City, District, SiteConfig, Taxonomy } from '../types/content.js';
+import type { LunchCity } from './lunch.js';
 
 export const citySlug = (district: Pick<District, 'city'>): string =>
   district.city.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -15,6 +16,18 @@ export function citiesFrom(taxonomy: Taxonomy): City[] {
   }
   return order.map((s) => bySlug.get(s)!);
 }
+
+/** Taxonomy cities, then cities that so far only have a "Lunch in my city" post. */
+export function citiesWithLunch(taxonomy: Taxonomy, lunch: readonly LunchCity[]): City[] {
+  const cities = citiesFrom(taxonomy);
+  const known = new Set(cities.map((c) => c.slug));
+  const extra = lunch.filter((l) => !known.has(citySlug(l))).map((l) => ({ slug: citySlug(l), name: l.city, country: l.country, districts: [] }));
+  return [...cities, ...extra];
+}
+
+/** The lunch post for a city, if there is one. */
+export const lunchFor = (lunch: readonly LunchCity[], city: Pick<City, 'slug'>): LunchCity | undefined =>
+  lunch.find((l) => citySlug(l) === city.slug);
 
 export const articlesInCity = (articles: BuiltArticle[], city: City): BuiltArticle[] =>
   articles.filter((a) => city.districts.some((d) => d.slug === a.district));
