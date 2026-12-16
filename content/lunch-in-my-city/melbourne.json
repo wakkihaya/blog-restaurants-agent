@@ -1,0 +1,135 @@
+{
+  "slug": "melbourne",
+  "city": "Melbourne",
+  "country": "Australia",
+  "countryCode": "AU",
+  "query": "lunch in my city Melbourne",
+  "fetchedAt": "2026-12-16",
+  "description": "Melbourne lunch spots TikTok creators film for #lunchinmycity: deli sandwiches in the suburbs, $8.60 sushi on Rose Lane, CBD ramen sets and more.",
+  "intro": [
+    "Melbourne's lunch in my city videos split between suburban delis and cheap CBD deals. The biggest clips head to Moorabbin and Mordialloc for loaded sandwiches, while city creators chase value: an $8.60 sushi and miso combo on Rose Lane, an $18 ramen set and Vietnamese plates from around $10.90 on Lonsdale Street.",
+    "Japanese food dominates the city picks, from gyudon to donburi, with a 15% lunchtime discount at a Korean spot, healthy macro bowls ordered ahead in the CBD and a favourite North Melbourne cafe filling out the list."
+  ],
+  "videos": [
+    {
+      "id": "7679926280648920341",
+      "url": "https://www.tiktok.com/@stacheats/video/7679926280648920341",
+      "author": "stacheats",
+      "authorName": "stacheats",
+      "postedAt": "2026-08-30",
+      "views": 3484467,
+      "likes": 182660,
+      "spot": "Toasted Truck & Deli",
+      "neighbourhood": "Moorabbin",
+      "note": "A deli lunch featuring a bolognese the creator scores 11/10, a beef birria and a cookie to finish."
+    },
+    {
+      "id": "7677520951617047829",
+      "url": "https://www.tiktok.com/@banginsangas/video/7677520951617047829",
+      "author": "banginsangas",
+      "authorName": "Bangin",
+      "postedAt": "2026-08-24",
+      "views": 794625,
+      "likes": 20812,
+      "spot": "Suburbia Deli",
+      "neighbourhood": "Mordialloc",
+      "note": "A suburb-level spin on the trend: a cold-cut deli sandwich rated above a well-known Yarraville rival."
+    },
+    {
+      "id": "7682279246470892821",
+      "url": "https://www.tiktok.com/@melbfoodbang/video/7682279246470892821",
+      "author": "melbfoodbang",
+      "authorName": "WHAT TO EXPLORE IN MELBOURNE",
+      "postedAt": "2026-09-06",
+      "views": 635070,
+      "likes": 19156,
+      "spot": null,
+      "neighbourhood": null,
+      "note": "An $18 weekday ramen lunch set with karaage or gyoza, seaweed salad and edamame, plus a laksa ramen and curry rice."
+    },
+    {
+      "id": "7652314074251857173",
+      "url": "https://www.tiktok.com/@eatwithhendri/video/7652314074251857173",
+      "author": "eatwithhendri",
+      "authorName": "Hendri The Foodie",
+      "postedAt": "2026-06-17",
+      "views": 207129,
+      "likes": 7542,
+      "spot": "Rolling Nori Japanese Cafe",
+      "neighbourhood": "Rose Lane",
+      "note": "A hole-in-the-wall Japanese cafe whose $8.60 deal pairs two sushi rolls with miso soup, alongside donburi and poke bowls."
+    },
+    {
+      "id": "7679746392310549767",
+      "url": "https://www.tiktok.com/@chowdownx/video/7679746392310549767",
+      "author": "chowdownx",
+      "authorName": "su | life’s lil favs 💖",
+      "postedAt": "2026-08-30",
+      "views": 48015,
+      "likes": 1242,
+      "spot": "Baguette Studios",
+      "neighbourhood": "North Melbourne",
+      "note": "A long-time favourite cafe presented as the creator's Melbourne pick for the trend, praised for its vibe and service."
+    },
+    {
+      "id": "7658994777991482645",
+      "url": "https://www.tiktok.com/@eatwithhendri/video/7658994777991482645",
+      "author": "eatwithhendri",
+      "authorName": "Hendri The Foodie",
+      "postedAt": "2026-07-05",
+      "views": 31234,
+      "likes": 1034,
+      "spot": "Korean Table",
+      "neighbourhood": "Rose Lane",
+      "note": "A Korean restaurant offering 15% off the menu at lunchtime, with meat pancakes, hangover soup and cheese bulgogi."
+    },
+    {
+      "id": "7652885784852237576",
+      "url": "https://www.tiktok.com/@sleepy.eaters0/video/7652885784852237576",
+      "author": "sleepy.eaters0",
+      "authorName": "sleepy eaters",
+      "postedAt": "2026-06-18",
+      "views": 14218,
+      "likes": 350,
+      "spot": "yummi go",
+      "neighbourhood": null,
+      "note": "A cheap city-centre option for an office lunch break, with a gyudon that reminded the pair of Yoshinoya."
+    },
+    {
+      "id": "7703130404433218837",
+      "url": "https://www.tiktok.com/@lui.body/video/7703130404433218837",
+      "author": "lui.body",
+      "authorName": "LUI",
+      "postedAt": "2026-11-01",
+      "views": 12483,
+      "likes": 193,
+      "spot": "Crop",
+      "neighbourhood": null,
+      "note": "A short tribute to one of the creators' regular Melbourne lunch spots."
+    },
+    {
+      "id": "7716898028312939794",
+      "url": "https://www.tiktok.com/@couple.of.bites17/video/7716898028312939794",
+      "author": "couple.of.bites17",
+      "authorName": "NM 🍴",
+      "postedAt": "2026-12-08",
+      "views": 11875,
+      "likes": 288,
+      "spot": "calipress",
+      "neighbourhood": "Melbourne CBD",
+      "note": "A healthy CBD lunch of a macro bowl and a sourdough chicken club, ordered ahead through the app during the rush."
+    },
+    {
+      "id": "7593236480974245128",
+      "url": "https://www.tiktok.com/@fooodiejoy/video/7593236480974245128",
+      "author": "fooodiejoy",
+      "authorName": "fooodiejoy",
+      "postedAt": "2026-01-09",
+      "views": 9967,
+      "likes": 74,
+      "spot": "Saigon Square",
+      "neighbourhood": "Melbourne CBD",
+      "note": "An underground Vietnamese diner on Lonsdale Street with lunch deals from $10.90, led by bun bo hue and grilled meats."
+    }
+  ]
+}

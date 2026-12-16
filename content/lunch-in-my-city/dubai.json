@@ -1,0 +1,135 @@
+{
+  "slug": "dubai",
+  "city": "Dubai",
+  "country": "United Arab Emirates",
+  "countryCode": "AE",
+  "query": "lunch in my city Dubai",
+  "fetchedAt": "2026-12-16",
+  "description": "Dubai lunch spots TikTok creators film for #lunchinmycity: Dubai Mall solo lunches, a Nobu business lunch, a viral Caesar wrap and set-price deals.",
+  "intro": [
+    "Dubai's lunch in my city clips swing between casual and polished. Creators film solo lunches inside Dubai Mall, a viral Caesar salad wrap, a bagel bar in JVC and Mediterranean sharing plates, while the city's business lunch culture shows up in set-price deals at hotel restaurants.",
+    "Prices are quoted in dirhams: a Turkish grill tray for 177 AED to share and a steak frites set at 119 AED in Downtown Dubai, with Nobu's business lunch at Atlantis The Royal among the most-watched picks."
+  ],
+  "videos": [
+    {
+      "id": "7646792377075584264",
+      "url": "https://www.tiktok.com/@mariaadghr/video/7646792377075584264",
+      "author": "mariaadghr",
+      "authorName": "mariaadghr",
+      "postedAt": "2026-06-02",
+      "views": 109380,
+      "likes": 1751,
+      "spot": "Ergon Agora",
+      "neighbourhood": null,
+      "note": "A much-hyped Mediterranean concept with lahmajoun, dips, souvlaki and cheesecake, plus a dedicated waiting area for weekend queues."
+    },
+    {
+      "id": "7685697396847758613",
+      "url": "https://www.tiktok.com/@thedubailist/video/7685697396847758613",
+      "author": "thedubailist",
+      "authorName": "thedubailist",
+      "postedAt": "2026-09-15",
+      "views": 105149,
+      "likes": 1028,
+      "spot": "A Normal Day",
+      "neighbourhood": null,
+      "note": "A Dubai food account takes on the trend at a recommended spot it plans to revisit."
+    },
+    {
+      "id": "7677137054244883734",
+      "url": "https://www.tiktok.com/@laurenelliza/video/7677137054244883734",
+      "author": "laurenelliza",
+      "authorName": "lauren eliza",
+      "postedAt": "2026-08-23",
+      "views": 101939,
+      "likes": 4264,
+      "spot": "Scalini Cucina",
+      "neighbourhood": "Dubai Mall",
+      "note": "A newcomer shows what a solo lunch in Dubai Mall looks like at an Italian restaurant."
+    },
+    {
+      "id": "7707323419632684321",
+      "url": "https://www.tiktok.com/@emmarobertts_/video/7707323419632684321",
+      "author": "emmarobertts_",
+      "authorName": "Emma Roberts",
+      "postedAt": "2026-11-12",
+      "views": 90883,
+      "likes": 5837,
+      "spot": "Nobu by the Beach",
+      "neighbourhood": "Atlantis The Royal",
+      "note": "A beachside business lunch the creator calls a possible new favourite deal in the city."
+    },
+    {
+      "id": "7651230142802447637",
+      "url": "https://www.tiktok.com/@ellefit.co/video/7651230142802447637",
+      "author": "ellefit.co",
+      "authorName": "ellefit.co",
+      "postedAt": "2026-06-14",
+      "views": 59775,
+      "likes": 1828,
+      "spot": "Cherry House",
+      "neighbourhood": null,
+      "note": "A rated lunch review where the chicken katsu sandwich wins and the atmosphere matters more than any single dish."
+    },
+    {
+      "id": "7691581630120480032",
+      "url": "https://www.tiktok.com/@polabur/video/7691581630120480032",
+      "author": "polabur",
+      "authorName": "Polina | Dubai creator & UGC",
+      "postedAt": "2026-10-01",
+      "views": 54744,
+      "likes": 1595,
+      "spot": "Majan",
+      "neighbourhood": null,
+      "note": "A taste test of the viral Caesar salad wrap, tagged for Dubai's version of the trend."
+    },
+    {
+      "id": "7679708392339836182",
+      "url": "https://www.tiktok.com/@laurenelliza/video/7679708392339836182",
+      "author": "laurenelliza",
+      "authorName": "lauren eliza",
+      "postedAt": "2026-08-30",
+      "views": 22725,
+      "likes": 764,
+      "spot": "The Cheesecake Factory",
+      "neighbourhood": "Dubai Mall",
+      "note": "A second Dubai Mall solo lunch, this time skipping dessert and asking viewers whether to return for cheesecake."
+    },
+    {
+      "id": "7699481110870527253",
+      "url": "https://www.tiktok.com/@carmeljomaa/video/7699481110870527253",
+      "author": "carmeljomaa",
+      "authorName": "Carmel Joma",
+      "postedAt": "2026-10-22",
+      "views": 18489,
+      "likes": 567,
+      "spot": "Dalia Bagel Bar + Coffee",
+      "neighbourhood": "JVC",
+      "note": "A bagel and coffee stop the creator counts as a successful run at the trend."
+    },
+    {
+      "id": "7700140322919058709",
+      "url": "https://www.tiktok.com/@thedubailist/video/7700140322919058709",
+      "author": "thedubailist",
+      "authorName": "thedubailist",
+      "postedAt": "2026-10-24",
+      "views": 16325,
+      "likes": 224,
+      "spot": "Sultan Saray Restaurant",
+      "neighbourhood": null,
+      "note": "A 177 AED Turkish mixed-grill family tray with fries, served daily in the afternoon for sharing."
+    },
+    {
+      "id": "7708720495960558869",
+      "url": "https://www.tiktok.com/@thedubailist/video/7708720495960558869",
+      "author": "thedubailist",
+      "authorName": "thedubailist",
+      "postedAt": "2026-11-16",
+      "views": 12210,
+      "likes": 291,
+      "spot": "Couqley",
+      "neighbourhood": "Downtown Dubai",
+      "note": "A 119 AED weekday French lunch offer built around steak frites, with a side and dessert included."
+    }
+  ]
+}

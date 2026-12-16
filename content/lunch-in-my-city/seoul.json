@@ -1,0 +1,135 @@
+{
+  "slug": "seoul",
+  "city": "Seoul",
+  "country": "South Korea",
+  "countryCode": "KR",
+  "query": "lunch in my city Seoul",
+  "fetchedAt": "2026-12-16",
+  "description": "The Seoul lunch spots TikTok creators film for #lunchinmycity: ₩8,900 buffets in Myeongdong, solo-friendly sets, Michelin beef noodles and office meals.",
+  "intro": [
+    "Seoul's lunch videos split between office routines and visitor finds. Locals film everyday office meals and short lunch breaks, while travellers hunt down value in Myeongdong, where one all-you-can-eat lunch costs ₩8,900 and a solo-friendly set runs ₩17,000. Michelin-listed beef noodles and cold spicy makguksu show up too.",
+    "Eating alone is a recurring topic, since many Korean restaurants expect orders for two. Creators also visit Seongsu for a solo lunch, Gangnam for a meat-heavy meal and Hakdong for a polished lunch with attentive service."
+  ],
+  "videos": [
+    {
+      "id": "7711008472237755679",
+      "url": "https://www.tiktok.com/@hankook427/video/7711008472237755679",
+      "author": "hankook427",
+      "authorName": "HanKook",
+      "postedAt": "2026-11-22",
+      "views": 515920,
+      "likes": 59202,
+      "spot": null,
+      "neighbourhood": null,
+      "note": "A mukbang-style look at what an ordinary office lunch in Seoul looks like."
+    },
+    {
+      "id": "7636829161415331094",
+      "url": "https://www.tiktok.com/@jessicajayneturner/video/7636829161415331094",
+      "author": "jessicajayneturner",
+      "authorName": "Jessica Jayne",
+      "postedAt": "2026-05-06",
+      "views": 160480,
+      "likes": 8209,
+      "spot": null,
+      "neighbourhood": null,
+      "note": "A travel-vlog lunch stop for beef noodles listed in the Michelin guide."
+    },
+    {
+      "id": "7625534585144626452",
+      "url": "https://www.tiktok.com/@eethandixon/video/7625534585144626452",
+      "author": "eethandixon",
+      "authorName": "Ethan",
+      "postedAt": "2026-04-06",
+      "views": 57657,
+      "likes": 1958,
+      "spot": null,
+      "neighbourhood": "Myeongdong",
+      "note": "A test of whether a ₩8,900 all-you-can-eat lunch in Myeongdong is worth the money."
+    },
+    {
+      "id": "7701086286924287262",
+      "url": "https://www.tiktok.com/@kimchixjollof/video/7701086286924287262",
+      "author": "kimchixjollof",
+      "authorName": "Kimchi & Jollof",
+      "postedAt": "2026-10-26",
+      "views": 35611,
+      "likes": 1357,
+      "spot": null,
+      "neighbourhood": null,
+      "note": "The creators bring viewers along as they head out for lunch in Seoul."
+    },
+    {
+      "id": "7631630369908886797",
+      "url": "https://www.tiktok.com/@tseitsvincent/video/7631630369908886797",
+      "author": "tseitsvincent",
+      "authorName": "Vincent Tse",
+      "postedAt": "2026-04-22",
+      "views": 25163,
+      "likes": 989,
+      "spot": "왕비집 명동점",
+      "neighbourhood": "Myeongdong",
+      "note": "A ₩17,000 solo lunch set, showing that eating alone in Seoul is doable despite two-portion minimums."
+    },
+    {
+      "id": "7706896371323915528",
+      "url": "https://www.tiktok.com/@jeehollee/video/7706896371323915528",
+      "author": "jeehollee",
+      "authorName": "jeeho",
+      "postedAt": "2026-11-11",
+      "views": 9762,
+      "likes": 962,
+      "spot": null,
+      "neighbourhood": null,
+      "note": "A short clip of what a typical lunch break in Seoul looks like for the creator."
+    },
+    {
+      "id": "7676436560560147743",
+      "url": "https://www.tiktok.com/@jennyjenny_kim/video/7676436560560147743",
+      "author": "jennyjenny_kim",
+      "authorName": "jennyjenny",
+      "postedAt": "2026-08-21",
+      "views": 2499,
+      "likes": 97,
+      "spot": "KANJI by ANANTI",
+      "neighbourhood": "Hakdong",
+      "note": "A standout Seoul lunch at KANJI by ANANTI, with the service singled out for praise."
+    },
+    {
+      "id": "7698019504114175245",
+      "url": "https://www.tiktok.com/@madeinkorea____/video/7698019504114175245",
+      "author": "madeinkorea____",
+      "authorName": "Sara Yoon",
+      "postedAt": "2026-10-18",
+      "views": 2407,
+      "likes": 54,
+      "spot": null,
+      "neighbourhood": null,
+      "note": "A lunch date centred on the creator's favourite dish, a bowl of cold spicy makguksu noodles."
+    },
+    {
+      "id": "7677687645849275662",
+      "url": "https://www.tiktok.com/@kellyychang/video/7677687645849275662",
+      "author": "kellyychang",
+      "authorName": "kc ૮ – ﻌ–ა",
+      "postedAt": "2026-08-24",
+      "views": 839,
+      "likes": 56,
+      "spot": null,
+      "neighbourhood": "Seongsu",
+      "note": "A solo late lunch in Seongsu during a work trip and shopping day."
+    },
+    {
+      "id": "7710437215456726303",
+      "url": "https://www.tiktok.com/@wyneesworld/video/7710437215456726303",
+      "author": "wyneesworld",
+      "authorName": "Wynee",
+      "postedAt": "2026-11-21",
+      "views": 676,
+      "likes": 45,
+      "spot": null,
+      "neighbourhood": "Gangnam",
+      "note": "A meat-heavy lunch in Gangnam that the creator enjoyed."
+    }
+  ]
+}

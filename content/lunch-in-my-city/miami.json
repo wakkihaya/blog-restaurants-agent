@@ -1,0 +1,135 @@
+{
+  "slug": "miami",
+  "city": "Miami",
+  "country": "United States",
+  "countryCode": "US",
+  "query": "lunch in my city Miami",
+  "fetchedAt": "2026-12-16",
+  "description": "Miami lunch spots TikTok creators film for #lunchinmycity: The Taco Stand, Coral Gables sandwiches, a $14 Italian lunch deal, new pho downtown and more.",
+  "intro": [
+    "Miami's lunch-in-my-city feed belongs to sandwiches. Creators queue for Buccan Sandwich Shop in Coral Gables, Venezuelan pepitos in Doral, Frankie & Wally's and a new Philly cheesesteak counter near downtown and Brickell, while chicken caesar wraps keep popping up as the city's favourite quick bite.",
+    "Set-price deals are the other hook: appetizer plus pizza for $14 at Battubelin on weekdays and a $25 three-course lunch at Elia. Tacos and a fresh downtown pho opening add variety."
+  ],
+  "videos": [
+    {
+      "id": "7707755184406957325",
+      "url": "https://www.tiktok.com/@gibsonardoline/video/7707755184406957325",
+      "author": "gibsonardoline",
+      "authorName": "gibson ardoline",
+      "postedAt": "2026-11-13",
+      "views": 14917837,
+      "likes": 602596,
+      "spot": "The Taco Stand",
+      "neighbourhood": null,
+      "note": "A short lunch-in-my-city clip from Miami featuring The Taco Stand."
+    },
+    {
+      "id": "7681413881985633550",
+      "url": "https://www.tiktok.com/@reallyemely/video/7681413881985633550",
+      "author": "reallyemely",
+      "authorName": "Emely",
+      "postedAt": "2026-09-03",
+      "views": 1312560,
+      "likes": 148190,
+      "spot": null,
+      "neighbourhood": null,
+      "note": "The creator tries a Miami sandwich for the lunch trend and decides it was worth it."
+    },
+    {
+      "id": "7694345293491457293",
+      "url": "https://www.tiktok.com/@gabynjohnny/video/7694345293491457293",
+      "author": "gabynjohnny",
+      "authorName": "Gaby and Johnny",
+      "postedAt": "2026-10-08",
+      "views": 347184,
+      "likes": 10885,
+      "spot": "Tanya Jo's Cheesesteak",
+      "neighbourhood": "Downtown, Brickell",
+      "note": "A new Philly cheesesteak shop suggested for a lunch break near downtown and Brickell."
+    },
+    {
+      "id": "7713618687143546126",
+      "url": "https://www.tiktok.com/@katevpxx/video/7713618687143546126",
+      "author": "katevpxx",
+      "authorName": "Kate",
+      "postedAt": "2026-11-29",
+      "views": 162432,
+      "likes": 18410,
+      "spot": null,
+      "neighbourhood": null,
+      "note": "A chicken caesar wrap the creator challenges viewers to beat anywhere in Miami."
+    },
+    {
+      "id": "7682896497368714509",
+      "url": "https://www.tiktok.com/@thequeenfoodie/video/7682896497368714509",
+      "author": "thequeenfoodie",
+      "authorName": "Nina The Queen Foodie",
+      "postedAt": "2026-09-07",
+      "views": 70684,
+      "likes": 4683,
+      "spot": "Buccan Sandwich Shop",
+      "neighbourhood": "Coral Gables",
+      "note": "A sandwich review that singles out the beef carpaccio as the order to get."
+    },
+    {
+      "id": "7667687308560174367",
+      "url": "https://www.tiktok.com/@lesliediazeats/video/7667687308560174367",
+      "author": "lesliediazeats",
+      "authorName": "Leslie",
+      "postedAt": "2026-07-28",
+      "views": 36907,
+      "likes": 1791,
+      "spot": "Pepitos Kamalunch",
+      "neighbourhood": "Doral",
+      "note": "Loaded Venezuelan-style sandwiches from a Doral shop on NW 87th Avenue."
+    },
+    {
+      "id": "7701389371596918047",
+      "url": "https://www.tiktok.com/@lafede_dimiami/video/7701389371596918047",
+      "author": "lafede_dimiami",
+      "authorName": "LAFEDEDIMIAMI",
+      "postedAt": "2026-10-27",
+      "views": 36618,
+      "likes": 2169,
+      "spot": "Battubelin",
+      "neighbourhood": null,
+      "note": "A weekday Italian lunch deal: starter plus pizza for $14 or starter plus pasta for $16."
+    },
+    {
+      "id": "7650287054215040269",
+      "url": "https://www.tiktok.com/@aliennbarbie2/video/7650287054215040269",
+      "author": "aliennbarbie2",
+      "authorName": "Alienbarbie🛸",
+      "postedAt": "2026-06-11",
+      "views": 31775,
+      "likes": 383,
+      "spot": "Elia",
+      "neighbourhood": null,
+      "note": "A $25 three-course lunch served from 11:30am to 3pm, judged worth it for the food and setting."
+    },
+    {
+      "id": "7718448040385760526",
+      "url": "https://www.tiktok.com/@julianafinocchiaro/video/7718448040385760526",
+      "author": "julianafinocchiaro",
+      "authorName": "Juliana Finocchiaro",
+      "postedAt": "2026-12-12",
+      "views": 11843,
+      "likes": 616,
+      "spot": "Frankie & Wally's",
+      "neighbourhood": null,
+      "note": "A quick clip adding Frankie & Wally's to the list of Miami sandwich shops worth a stop."
+    },
+    {
+      "id": "7719283031025945886",
+      "url": "https://www.tiktok.com/@mr.eats305/video/7719283031025945886",
+      "author": "mr.eats305",
+      "authorName": "George Arango",
+      "postedAt": "2026-12-14",
+      "views": 7338,
+      "likes": 368,
+      "spot": "Pho Nam",
+      "neighbourhood": "Downtown Miami",
+      "note": "A newly opened Vietnamese pho shop downtown, named one of the creator's favourite openings of the year."
+    }
+  ]
+}

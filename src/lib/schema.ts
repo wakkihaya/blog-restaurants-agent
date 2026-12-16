@@ -124,5 +124,23 @@ export function collectionLd(site: SiteConfig, { name, description, path, articl
   };
 }
 
+/** A "Lunch in my city" page: a CollectionPage linking each video (or each city post on the index). */
+export function linkListLd(site: SiteConfig, { name, description, path, links, crumbs }: { name: string; description: string; path: string; links: { name: string; url: string }[]; crumbs: Crumb[] }): JsonLd {
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        name,
+        description,
+        url: abs(site, path),
+        inLanguage: site.locale,
+        mainEntity: { '@type': 'ItemList', itemListElement: links.map((l, i) => ({ '@type': 'ListItem', position: i + 1, name: l.name, url: abs(site, l.url) })) },
+      },
+      breadcrumbLd(site, crumbs),
+    ],
+  };
+}
+
 /** Serialise for embedding inside <script>: undefined fields drop out and "<" is escaped. */
 export const ldJson = (obj: JsonLd): string => JSON.stringify(obj).replace(/</g, '\\u003c');

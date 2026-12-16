@@ -1,0 +1,135 @@
+{
+  "slug": "nashville",
+  "city": "Nashville",
+  "country": "United States",
+  "countryCode": "US",
+  "query": "lunch in my city Nashville",
+  "fetchedAt": "2026-12-16",
+  "description": "The Nashville lunch spots TikTok keeps filming for #lunchinmycity: local taco joints, hot chicken, an Indian lunch buffet under $20 and burrito bowls.",
+  "intro": [
+    "Nashville's lunch in my city videos push viewers away from chains and toward local favourites. Hot chicken naturally makes the cut, but the clips range wider: tacos, quesabirria, Mexican spots on Clarksville Pike, Japanese lunch, and a Hyderabadi buffet running late morning to mid-afternoon for under $20.",
+    "Roundup videos listing ten favourite lunch spots at a time do big numbers here, naming pho, delis, pizza and noodle shops, while a burger road trip and a Chipotle alternative round things out."
+  ],
+  "videos": [
+    {
+      "id": "7675851496445005087",
+      "url": "https://www.tiktok.com/@theapizzaguy/video/7675851496445005087",
+      "author": "theapizzaguy",
+      "authorName": "The Apizza Guy 🍕",
+      "postedAt": "2026-08-19",
+      "views": 272291,
+      "likes": 14086,
+      "spot": "Redheaded Stranger",
+      "neighbourhood": null,
+      "note": "A four-hour drive to try a burger billed as one of the best in America."
+    },
+    {
+      "id": "7662470324721585421",
+      "url": "https://www.tiktok.com/@nashvillewithcaitlin/video/7662470324721585421",
+      "author": "nashvillewithcaitlin",
+      "authorName": "Caitlin Lucia",
+      "postedAt": "2026-07-14",
+      "views": 136991,
+      "likes": 7921,
+      "spot": "Pho T&N, FatBelly Pretzel Bakery & Deli, Bill’s Sandwich Palace, Aloha Fish Co., Sho Pizza Bar, Korea House Restaurant, Red’s Hot Chicken, Noodle Essence, Baja Burrito, Fonda Fina",
+      "neighbourhood": null,
+      "note": "A ten-stop list of a local's favourite Nashville lunch spots, spanning pho, delis, fish, pizza and hot chicken."
+    },
+    {
+      "id": "7658427540964412685",
+      "url": "https://www.tiktok.com/@nashvillewithcaitlin/video/7658427540964412685",
+      "author": "nashvillewithcaitlin",
+      "authorName": "Caitlin Lucia",
+      "postedAt": "2026-07-03",
+      "views": 94924,
+      "likes": 7668,
+      "spot": "Maiz De La Vida - Fonda Fina",
+      "neighbourhood": null,
+      "note": "A Mexican spot on Clarksville Pike pitched as viewers' next favourite lunch."
+    },
+    {
+      "id": "7666070104081272077",
+      "url": "https://www.tiktok.com/@nashvillewithcaitlin/video/7666070104081272077",
+      "author": "nashvillewithcaitlin",
+      "authorName": "Caitlin Lucia",
+      "postedAt": "2026-07-24",
+      "views": 93842,
+      "likes": 7960,
+      "spot": "Bad Luck Burger Club, Kisser, Soy Cubano, Pizza Lolo, Brave Idiot, SS Gai, Radish, Mama Yang and Daughter, Spread Market, VN Pho & Deli",
+      "neighbourhood": null,
+      "note": "Part two of the creator's ten favourite lunch spots, adding burgers, Cuban food, Thai chicken and pho."
+    },
+    {
+      "id": "7714864576671616270",
+      "url": "https://www.tiktok.com/@alsoeddiev/video/7714864576671616270",
+      "author": "alsoeddiev",
+      "authorName": "alsoeddiev",
+      "postedAt": "2026-12-03",
+      "views": 72354,
+      "likes": 6060,
+      "spot": null,
+      "neighbourhood": null,
+      "note": "A Japanese lunch at a Nashville restaurant the creator still ranks as the best they have ever visited."
+    },
+    {
+      "id": "7692139219757681950",
+      "url": "https://www.tiktok.com/@danaachayy/video/7692139219757681950",
+      "author": "danaachayy",
+      "authorName": "Dana Chayeb",
+      "postedAt": "2026-10-02",
+      "views": 36998,
+      "likes": 1675,
+      "spot": null,
+      "neighbourhood": null,
+      "note": "A taco Tuesday lunch that urges viewers to pick a local business over the chains."
+    },
+    {
+      "id": "7698558950777687326",
+      "url": "https://www.tiktok.com/@danaachayy/video/7698558950777687326",
+      "author": "danaachayy",
+      "authorName": "Dana Chayeb",
+      "postedAt": "2026-10-20",
+      "views": 34827,
+      "likes": 1491,
+      "spot": "Flamies",
+      "neighbourhood": null,
+      "note": "A Nashville hot chicken lunch filmed for the trend."
+    },
+    {
+      "id": "7718460327662243102",
+      "url": "https://www.tiktok.com/@nashvillefoodiee/video/7718460327662243102",
+      "author": "nashvillefoodiee",
+      "authorName": "nashvillefoodiee",
+      "postedAt": "2026-12-12",
+      "views": 19047,
+      "likes": 1496,
+      "spot": "Little Rey",
+      "neighbourhood": null,
+      "note": "A quick clip of a spot the creator calls a go-to in Nashville."
+    },
+    {
+      "id": "7703715014531697950",
+      "url": "https://www.tiktok.com/@danaachayy/video/7703715014531697950",
+      "author": "danaachayy",
+      "authorName": "Dana Chayeb",
+      "postedAt": "2026-11-02",
+      "views": 17531,
+      "likes": 891,
+      "spot": "Nawabi Hyderabad House",
+      "neighbourhood": null,
+      "note": "An Indian lunch buffet served from 11 AM to 2:30 PM for under $20."
+    },
+    {
+      "id": "7715581027283897613",
+      "url": "https://www.tiktok.com/@thelundanrose/video/7715581027283897613",
+      "author": "thelundanrose",
+      "authorName": "LundanRose",
+      "postedAt": "2026-12-04",
+      "views": 10371,
+      "likes": 511,
+      "spot": "Dose Bros",
+      "neighbourhood": null,
+      "note": "Fresh, flavourful bowls the creator says might replace Chipotle as their go-to."
+    }
+  ]
+}

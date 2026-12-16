@@ -12,6 +12,7 @@ const FONTS = 'https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&fami
 const NAV = [
   { href: '/guides/', label: 'Find a guide' },
   { href: '/cities/', label: 'Cities' },
+  { href: '/lunch-in-my-city/', label: 'Lunch in my city' },
 ];
 
 // Reveal-on-scroll + active TOC highlighting. Progressive enhancement only.

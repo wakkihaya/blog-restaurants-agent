@@ -1,0 +1,135 @@
+{
+  "slug": "toronto",
+  "city": "Toronto",
+  "country": "Canada",
+  "countryCode": "CA",
+  "query": "lunch in my city Toronto",
+  "fetchedAt": "2026-12-16",
+  "description": "Toronto lunch spots TikTok creators film for #lunchinmycity: Persian kebab on Queen West, Pacific Mall onigiri, hummus at Darna, $12.99 Junction specials.",
+  "intro": [
+    "Toronto produced some of the trend's biggest hits, with chained recommendations sending one creator to Persian sandwiches at Kebab Bazari on Queen Street West and stuffed onigiri at Pacific Mall, each pulling millions of views. Sandwiches dominate from there, with Vilda's, Alfie's and an oversized order at Crudo.",
+    "Budget picks fill out the list: a Greek chicken gyro wrap for about $14 in Scarborough, $12.99 weekday lunch specials with a pop at The Draft Room in The Junction, plus hummus and falafel at Darna and downtown chain Pantry."
+  ],
+  "videos": [
+    {
+      "id": "7691405209771330817",
+      "url": "https://www.tiktok.com/@tigereatsfood/video/7691405209771330817",
+      "author": "tigereatsfood",
+      "authorName": "Tiger Eats Food 🍩",
+      "postedAt": "2026-09-30",
+      "views": 19256082,
+      "likes": 438941,
+      "spot": "Kebab Bazari",
+      "neighbourhood": "Queen St W",
+      "note": "A lunch-trend pick sends the creator to a Persian kebab sandwich he calls the best Persian food he has eaten."
+    },
+    {
+      "id": "7696229377058606342",
+      "url": "https://www.tiktok.com/@tigereatsfood/video/7696229377058606342",
+      "author": "tigereatsfood",
+      "authorName": "Tiger Eats Food 🍩",
+      "postedAt": "2026-10-13",
+      "views": 11791004,
+      "likes": 627436,
+      "spot": "Onigiri KaiKyoTei",
+      "neighbourhood": "Pacific Mall",
+      "note": "Generously filled Japanese rice balls from a mall stall, reached by following another creator's video."
+    },
+    {
+      "id": "7711443933058157825",
+      "url": "https://www.tiktok.com/@angelocean_/video/7711443933058157825",
+      "author": "angelocean_",
+      "authorName": "Angel Ocean",
+      "postedAt": "2026-11-23",
+      "views": 470041,
+      "likes": 2810,
+      "spot": "Crudo",
+      "neighbourhood": null,
+      "note": "Two friends split one sandwich and still struggle to finish it."
+    },
+    {
+      "id": "7699201277665774849",
+      "url": "https://www.tiktok.com/@tigereatsfood/video/7699201277665774849",
+      "author": "tigereatsfood",
+      "authorName": "Tiger Eats Food 🍩",
+      "postedAt": "2026-10-21",
+      "views": 289843,
+      "likes": 6707,
+      "spot": "Vilda's",
+      "neighbourhood": null,
+      "note": "A small sandwich shop with unusual combinations, found through the lunch-trend chain."
+    },
+    {
+      "id": "7675556089206754580",
+      "url": "https://www.tiktok.com/@javanesecobra/video/7675556089206754580",
+      "author": "javanesecobra",
+      "authorName": "andrea nirmala",
+      "postedAt": "2026-08-19",
+      "views": 137452,
+      "likes": 6432,
+      "spot": null,
+      "neighbourhood": "Downtown",
+      "note": "The creator shares her regular cheap downtown lunch."
+    },
+    {
+      "id": "7676562201905351943",
+      "url": "https://www.tiktok.com/@dylan.horner/video/7676562201905351943",
+      "author": "dylan.horner",
+      "authorName": "Dylan",
+      "postedAt": "2026-08-21",
+      "views": 101745,
+      "likes": 5677,
+      "spot": "Darna",
+      "neighbourhood": null,
+      "note": "Another Toronto lunch-trend entry, this time for hummus and falafel at Darna."
+    },
+    {
+      "id": "7699815608883416342",
+      "url": "https://www.tiktok.com/@amara.odomss/video/7699815608883416342",
+      "author": "amara.odomss",
+      "authorName": "amara [brit in canada] ✈︎",
+      "postedAt": "2026-10-23",
+      "views": 22384,
+      "likes": 810,
+      "spot": "Pantry",
+      "neighbourhood": "Downtown",
+      "note": "A lunch at Pantry, which has several Toronto locations, chosen on another creator's tip."
+    },
+    {
+      "id": "7695550218447768852",
+      "url": "https://www.tiktok.com/@shazmara/video/7695550218447768852",
+      "author": "shazmara",
+      "authorName": "Shaz | Toronto Creator & UGC",
+      "postedAt": "2026-10-11",
+      "views": 9143,
+      "likes": 117,
+      "spot": "Loukoumaki x Smashed+",
+      "neighbourhood": "Scarborough",
+      "note": "A large halal Greek chicken gyro wrap for about $14, rated 7.5 out of 10 for wanting more sauce."
+    },
+    {
+      "id": "7692154103308242196",
+      "url": "https://www.tiktok.com/@katrinacain/video/7692154103308242196",
+      "author": "katrinacain",
+      "authorName": "Katrinacain",
+      "postedAt": "2026-10-02",
+      "views": 4898,
+      "likes": 133,
+      "spot": "Alfie's",
+      "neighbourhood": null,
+      "note": "The creator finally tries the hyped Alfie's sandwich and agrees it lives up to the buzz."
+    },
+    {
+      "id": "7719191994417057031",
+      "url": "https://www.tiktok.com/@smooth.hefner/video/7719191994417057031",
+      "author": "smooth.hefner",
+      "authorName": "Smooth Hefner",
+      "postedAt": "2026-12-14",
+      "views": 2737,
+      "likes": 161,
+      "spot": "The Draft Room",
+      "neighbourhood": "The Junction",
+      "note": "Weekday $12.99 lunch specials, each including a pop, spanning burgers, wings, fish and chips and butter chicken."
+    }
+  ]
+}

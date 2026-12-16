@@ -1,0 +1,135 @@
+{
+  "slug": "washington-dc",
+  "city": "Washington, D.C.",
+  "country": "United States",
+  "countryCode": "US",
+  "query": "lunch in my city Washington DC",
+  "fetchedAt": "2026-12-16",
+  "description": "The D.C. lunch spots TikTok keeps filming for #lunchinmycity: a $19 Palestinian platter in Foggy Bottom, soul food on the Mall, ramen and deli sandwiches.",
+  "intro": [
+    "Washington, D.C.'s lunch in my city videos mix sandwich pilgrimages with weekday deals. A Palestinian spot in Foggy Bottom serves a $19 platter with two sides and a drink, a Malaysian restaurant pairs a dish and soup for under $14, and Daikaya runs weekday ramen lunches.",
+    "Beyond downtown, creators visit a Northeast deli naming sandwiches after local icons, Cajun food at the Navy Yard Wharf, Jamaican cooking and soul food at a National Mall museum cafe."
+  ],
+  "videos": [
+    {
+      "id": "7591957122238205215",
+      "url": "https://www.tiktok.com/@mr.ohlawd/video/7591957122238205215",
+      "author": "mr.ohlawd",
+      "authorName": "mr.ohlawd",
+      "postedAt": "2026-01-05",
+      "views": 733131,
+      "likes": 54740,
+      "spot": null,
+      "neighbourhood": null,
+      "note": "A taste test at a restaurant billed as the best Jamaican food in Washington, D.C."
+    },
+    {
+      "id": "7685441459423677709",
+      "url": "https://www.tiktok.com/@moanappetit/video/7685441459423677709",
+      "author": "moanappetit",
+      "authorName": "Moan Appetit",
+      "postedAt": "2026-09-14",
+      "views": 151991,
+      "likes": 12809,
+      "spot": "Your Only Friend",
+      "neighbourhood": null,
+      "note": "A visiting reviewer tries sandwiches reputed to be the city's best, plus cool ranch onion rings."
+    },
+    {
+      "id": "7695883409893100830",
+      "url": "https://www.tiktok.com/@prmshata1/video/7695883409893100830",
+      "author": "prmshata1",
+      "authorName": "prmshata",
+      "postedAt": "2026-10-12",
+      "views": 130486,
+      "likes": 14027,
+      "spot": null,
+      "neighbourhood": null,
+      "note": "A head-to-head comparison asking which D.C. spot makes the better Caesar wrap."
+    },
+    {
+      "id": "7715999708501626126",
+      "url": "https://www.tiktok.com/@carlaphall/video/7715999708501626126",
+      "author": "carlaphall",
+      "authorName": "Chef Carla Hall",
+      "postedAt": "2026-12-06",
+      "views": 79194,
+      "likes": 10484,
+      "spot": "Sweet Home Cafe",
+      "neighbourhood": "National Mall",
+      "note": "A celebrity chef's soul food lunch at the African American history museum cafe, recommended for museum visitors."
+    },
+    {
+      "id": "7667540283147488525",
+      "url": "https://www.tiktok.com/@blackgirlsexploredc/video/7667540283147488525",
+      "author": "blackgirlsexploredc",
+      "authorName": "Cornelia - Explore DMV’s best",
+      "postedAt": "2026-07-28",
+      "views": 70614,
+      "likes": 3740,
+      "spot": "Catahoula",
+      "neighbourhood": "Navy Yard Wharf",
+      "note": "A recently opened restaurant serving Cajun and Creole-inspired dishes by the water."
+    },
+    {
+      "id": "7684058686054059278",
+      "url": "https://www.tiktok.com/@dcspot/video/7684058686054059278",
+      "author": "dcspot",
+      "authorName": "Alex Hussein (DC Spot)",
+      "postedAt": "2026-09-10",
+      "views": 66884,
+      "likes": 4282,
+      "spot": "Ayat",
+      "neighbourhood": "Foggy Bottom",
+      "note": "A halal Palestinian weekday lunch menu near GW, with platters from $15 to $19 including two sides and a drink."
+    },
+    {
+      "id": "7688392313629920543",
+      "url": "https://www.tiktok.com/@youpickmytreat/video/7688392313629920543",
+      "author": "youpickmytreat",
+      "authorName": "YPMT",
+      "postedAt": "2026-09-22",
+      "views": 65130,
+      "likes": 7102,
+      "spot": "Deanwood Deli",
+      "neighbourhood": "Northeast DC",
+      "note": "A neighbourhood deli whose sandwiches are named after D.C. icons, served with wings, seafood and mumbo sauce."
+    },
+    {
+      "id": "7707000145396665631",
+      "url": "https://www.tiktok.com/@prmshata1/video/7707000145396665631",
+      "author": "prmshata1",
+      "authorName": "prmshata",
+      "postedAt": "2026-11-11",
+      "views": 50477,
+      "likes": 4563,
+      "spot": "Joia Burger",
+      "neighbourhood": "NW Washington",
+      "note": "A Filipino-owned smash burger spot reviewed as a lunch option."
+    },
+    {
+      "id": "7658150011070352671",
+      "url": "https://www.tiktok.com/@foodieyounga/video/7658150011070352671",
+      "author": "foodieyounga",
+      "authorName": "foodie >:)",
+      "postedAt": "2026-07-03",
+      "views": 43889,
+      "likes": 3389,
+      "spot": "Satay Club",
+      "neighbourhood": null,
+      "note": "D.C.'s only Malaysian restaurant, per the creator, with a dish-plus-soup lunch deal under $14, weekends included."
+    },
+    {
+      "id": "7612285801287716126",
+      "url": "https://www.tiktok.com/@thachickwithkickz/video/7612285801287716126",
+      "author": "thachickwithkickz",
+      "authorName": "Zohra | DC📍Cultural Curator",
+      "postedAt": "2026-03-01",
+      "views": 32354,
+      "likes": 1503,
+      "spot": "Daikaya Ramen",
+      "neighbourhood": null,
+      "note": "A ramen shop serving lunch on weekdays from 11:30 a.m. to 4 p.m., pitched as a new go-to."
+    }
+  ]
+}
