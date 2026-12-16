@@ -1,0 +1,135 @@
+{
+  "slug": "boston",
+  "city": "Boston",
+  "country": "United States",
+  "countryCode": "US",
+  "query": "lunch in my city Boston",
+  "fetchedAt": "2026-12-16",
+  "description": "Boston lunch spots TikTok creators film for #lunchinmycity: Beacon Hill cheap eats, downtown jerk chicken, a $25 Newbury Street power lunch and more.",
+  "intro": [
+    "Boston's lunch videos skew small and local. Creators push independent spots downtown, from Scali Cafe to jerk chicken at Fete on Kingston, and urge viewers to skip the chains. Beacon Hill's Fillabuster gets the cheap-eats nod, while South End's Calisto's Deli and DeLuca's Market near the Public Garden cover sandwiches.",
+    "For something dressier, Back Bay's Sonsie offers a $25 weekday lunch of fries, caesar salad and a spritz, and Nautilus Pier 4 runs a limited holiday lunch menu with a fried fish sandwich and blue crab fried rice."
+  ],
+  "videos": [
+    {
+      "id": "7683644797541944589",
+      "url": "https://www.tiktok.com/@helenchineyen/video/7683644797541944589",
+      "author": "helenchineyen",
+      "authorName": "Helen|Boston Content Creator",
+      "postedAt": "2026-09-09",
+      "views": 63585,
+      "likes": 2225,
+      "spot": null,
+      "neighbourhood": null,
+      "note": "A Boston edition of the lunch-in-my-city trend, framed around affordable eating."
+    },
+    {
+      "id": "7701861248413027614",
+      "url": "https://www.tiktok.com/@kkaleam20/video/7701861248413027614",
+      "author": "kkaleam20",
+      "authorName": "☆ Lea ☆",
+      "postedAt": "2026-10-28",
+      "views": 24832,
+      "likes": 2690,
+      "spot": "Fillabuster",
+      "neighbourhood": "Beacon Hill",
+      "note": "A short plug for an under-the-radar cheap eat in Beacon Hill."
+    },
+    {
+      "id": "7707653429899840782",
+      "url": "https://www.tiktok.com/@be_dlightful/video/7707653429899840782",
+      "author": "be_dlightful",
+      "authorName": "Diamond Lights|content creator",
+      "postedAt": "2026-11-13",
+      "views": 13305,
+      "likes": 733,
+      "spot": "Aunty Shem kitchen",
+      "neighbourhood": null,
+      "note": "A strong recommendation to try Aunty Shem kitchen, filmed for the lunch trend."
+    },
+    {
+      "id": "7702831696059698463",
+      "url": "https://www.tiktok.com/@veedang.98/video/7702831696059698463",
+      "author": "veedang.98",
+      "authorName": "veedang_",
+      "postedAt": "2026-10-31",
+      "views": 8873,
+      "likes": 665,
+      "spot": "Scali Cafe",
+      "neighbourhood": "Downtown",
+      "note": "A downtown cafe with friendly owners, suggested as a lunch alternative to the chains."
+    },
+    {
+      "id": "7702163565871942926",
+      "url": "https://www.tiktok.com/@antoniafantasia/video/7702163565871942926",
+      "author": "antoniafantasia",
+      "authorName": "Antonia Fantasia",
+      "postedAt": "2026-10-29",
+      "views": 7598,
+      "likes": 487,
+      "spot": "Fete on Kingston",
+      "neighbourhood": "Downtown",
+      "note": "Jerk chicken offered as a change of pace for downtown office lunches."
+    },
+    {
+      "id": "7710275876704750862",
+      "url": "https://www.tiktok.com/@mydietistrash/video/7710275876704750862",
+      "author": "mydietistrash",
+      "authorName": "My Diet is Trash",
+      "postedAt": "2026-11-20",
+      "views": 5008,
+      "likes": 262,
+      "spot": "Nautilus Pier 4",
+      "neighbourhood": null,
+      "note": "A limited-run holiday lunch featuring a fried fish sandwich, blue crab fried rice and seasonal cocktails, on set dates through early January."
+    },
+    {
+      "id": "7715118687753145613",
+      "url": "https://www.tiktok.com/@yournextres/video/7715118687753145613",
+      "author": "yournextres",
+      "authorName": "yournextres",
+      "postedAt": "2026-12-03",
+      "views": 3707,
+      "likes": 155,
+      "spot": "the shop at dovetail",
+      "neighbourhood": null,
+      "note": "A quick look at the caesar wrap the creator ranks as Boston's best."
+    },
+    {
+      "id": "7705408195681864991",
+      "url": "https://www.tiktok.com/@p1zzaqueen/video/7705408195681864991",
+      "author": "p1zzaqueen",
+      "authorName": "Nicole (◕‿◕) UGC",
+      "postedAt": "2026-11-07",
+      "views": 2562,
+      "likes": 189,
+      "spot": "Sonsie",
+      "neighbourhood": "Back Bay",
+      "note": "A $25 weekday power lunch on Newbury Street: fries, caesar salad and an Aperol spritz."
+    },
+    {
+      "id": "7699208280962354445",
+      "url": "https://www.tiktok.com/@ashmarino123/video/7699208280962354445",
+      "author": "ashmarino123",
+      "authorName": "Ashley Marino",
+      "postedAt": "2026-10-21",
+      "views": 2339,
+      "likes": 137,
+      "spot": "Calisto's Deli",
+      "neighbourhood": "South End",
+      "note": "A small deli with fairly priced, freshly made sandwiches, now the creator's regular South End lunch."
+    },
+    {
+      "id": "7699305625985010974",
+      "url": "https://www.tiktok.com/@ely.everywhere/video/7699305625985010974",
+      "author": "ely.everywhere",
+      "authorName": "E$ | UGC CREATOR",
+      "postedAt": "2026-10-22",
+      "views": 1711,
+      "likes": 89,
+      "spot": "DeLuca's Market",
+      "neighbourhood": null,
+      "note": "A fresh market sandwich picked up for lunch while visiting the city."
+    }
+  ]
+}

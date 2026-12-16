@@ -12,8 +12,10 @@ import { HomePage } from './pages/home.js';
 import { ArticlePage } from './pages/article.js';
 import { GuidesPage } from './pages/guides.js';
 import { CitiesIndex, CityPage, HubPage } from './pages/hubs.js';
+import { LunchCityPage, LunchIndexPage, lunchCityCrumbs, lunchIndexCrumbs } from './pages/lunch.js';
+import { LUNCH_PATH, loadLunchCities, lunchPath, lunchTitle, type LunchCity } from './lib/lunch.js';
 import { articlesInCity, citiesFrom, searchIndex } from './lib/places.js';
-import { articleLd, collectionLd, websiteLd } from './lib/schema.js';
+import { articleLd, collectionLd, linkListLd, websiteLd } from './lib/schema.js';
 import { cityCrumbs, districtCrumbs, hubDescription, scenarioCrumbs } from './lib/seo.js';
 import { ctxFor } from './components/ui.js';
 import { photoSigner } from '../pipeline/photo.js';
@@ -88,6 +90,26 @@ async function emitHubs(ctx: Ctx): Promise<void> {
   }
 }
 
+async function emitLunch(ctx: Ctx, cities: LunchCity[]): Promise<void> {
+  if (!cities.length) return;
+  const { site } = ctx;
+  const latest = cities.map((c) => c.fetchedAt).sort().at(-1)!;
+  const indexDescription = `Lunch in my city, the TikTok trend, collected city by city: the lunch spots creators film in ${cities.slice(0, 4).map((c) => c.city).join(', ')} and more.`;
+  await emit(ctx, {
+    path: LUNCH_PATH, title: 'Lunch in my city: the TikTok trend, city by city', description: indexDescription,
+    image: shareImage(ctx, { title: 'Lunch in my city', eyebrow: '#lunchinmycity' }),
+    jsonLd: linkListLd(site, { name: 'Lunch in my city', description: indexDescription, path: LUNCH_PATH, crumbs: lunchIndexCrumbs, links: cities.map((c) => ({ name: lunchTitle(c), url: lunchPath(c) })) }),
+  }, <LunchIndexPage cities={cities} />, latest);
+  for (const c of cities) {
+    const path = lunchPath(c);
+    await emit(ctx, {
+      path, title: lunchTitle(c), description: c.description, ogType: 'article', published: c.fetchedAt, modified: c.fetchedAt,
+      image: shareImage(ctx, { title: lunchTitle(c), eyebrow: `#lunchinmycity · ${c.country}` }),
+      jsonLd: linkListLd(site, { name: lunchTitle(c), description: c.description, path, crumbs: lunchCityCrumbs(c), links: c.videos.map((v) => ({ name: v.spot ?? `@${v.author}`, url: v.url })) }),
+    }, <LunchCityPage city={c} cities={cities} />, c.fetchedAt);
+  }
+}
+
 async function writeFeeds(ctx: Ctx): Promise<void> {
   const { site, taxonomy, articles, outDir } = ctx;
   await Promise.all([
@@ -144,6 +166,7 @@ export async function build({ outDir = join(ROOT, 'dist'), blob }: { outDir?: st
     <GuidesPage articles={articles} taxonomy={taxonomy} />, ctx.latest);
   await emit(ctx, { path: '/cities/', title: 'Cities and neighbourhoods', description: `Every city and neighbourhood ${site.name} covers, with restaurant and café guides for specific moments: rainy days, late nights, eating alone and more.`, image: shareImage(ctx, { title: 'Cities and neighbourhoods', eyebrow: site.name }, articles[0]) },
     <CitiesIndex taxonomy={taxonomy} articles={articles} />, ctx.latest);
+  await emitLunch(ctx, await loadLunchCities(ROOT));
   await writeFeeds(ctx);
   return { pages: ctx.pages.length, articles: articles.length, fromBlob: remote.length };
 }

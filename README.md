@@ -144,6 +144,10 @@ curl -X DELETE -H "Authorization: Bearer $CRON_SECRET" "https://<domain>/api/dra
 | `GA_BQ_PROJECT` | no | Project holding the export (defaults to the key's own project) |
 | `GA_DAYS` / `GA_TOP_CITIES` / `GA_MIN_USERS` | no | Look-back window (default 28 days), cities passed to the planner (default 8), fewest readers per city (default 3) |
 
+## Lunch in my city (TikTok)
+
+`/lunch-in-my-city/` collects the TikTok trend city by city: one post per city titled `Lunch in my city | <City>`, each showing 6–10 TikTok videos in TikTok's own player. Posts are JSON in `content/lunch-in-my-city/<slug>.json` (checked by `src/lib/lunch.ts`; a bad file is skipped at build time and fails `tests/lunch.test.ts`). They were gathered by hand on 2026-12-16 with Monid's free TikTok search (`sft` `/free/tiktok/search`, query `lunch in my city <City>`); notes and intros are paraphrased, never copied captions. To add a city, write a new file in the same shape.
+
 ## Keyword bank (DataForSEO)
 
 The planner aims topics at real Google searches listed in `content/keywords.json`. The list is mined **by hand, rarely**, from what competitor food sites rank for; the cron never calls DataForSEO.
