@@ -96,7 +96,7 @@ export function HomePage({ site, articles, taxonomy, upcoming, lunch = [] }: Hom
             <a class="btn btn--ghost" href="/cities/">All cities <Icon name="arrow" /></a>
           </SectionHead>
           <div class="city-grid">
-            {cities.map((c, i) => <CityCard key={c.slug} city={c} guides={articlesInCity(articles, c)} extra={lunchFor(lunch, c) ? 1 : 0} i={i} />)}
+            {cities.map((c, i) => <CityCard key={c.slug} city={c} guides={articlesInCity(articles, c)} extra={lunchFor(lunch, c).length} i={i} />)}
           </div>
         </div>
       </section>

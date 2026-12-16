@@ -145,3 +145,14 @@ test('articles keep at most ten spots, places with their own video first', () =>
   assert.ok(kept.some((s) => s.name === 'Solo'), 'the place with its own video stays despite few reviews');
   assert.deepEqual(kept.map((s) => s.name).slice(0, 3), ['R0', 'R1', 'R2'], 'original order kept');
 });
+
+test('an article without an angle gets one from the writer, distinct from the city\'s others', async () => {
+  let prompt = '';
+  const llm = { provider: 'test', generate: async (p: string) => { prompt = p; return JSON.stringify({ ...prose(['back-to-back', 'laimargos']), angle: 'Burgers and Greek' }); } };
+  const out = await enrichLunchCity(paris(), { places: fakePlaces(), llm, today: '2026-12-17', log: quiet, otherAngles: ['Sandwich counters'] });
+  assert.equal(out.angle, 'Burgers and Greek');
+  assert.match(prompt, /"angle"/);
+  assert.match(prompt, /"Sandwich counters"/);
+  const kept = await enrichLunchCity({ ...paris(), angle: 'Fixed' }, { places: fakePlaces(), llm, today: '2026-12-17', log: quiet });
+  assert.equal(kept.angle, 'Fixed', 'an existing angle is never replaced');
+});

@@ -6,11 +6,11 @@ import { LunchCard } from './lunch.js';
 import { img, plural } from '../lib/util.js';
 import { ArticleCard, Breadcrumbs, EmptyState, Icon, SectionHead, ctxFor } from '../components/ui.js';
 
-const Cards = ({ articles, taxonomy, what, lunch }: { articles: BuiltArticle[]; taxonomy: Taxonomy; what: string; lunch?: LunchCity }) => (
+const Cards = ({ articles, taxonomy, what, lunch = [] }: { articles: BuiltArticle[]; taxonomy: Taxonomy; what: string; lunch?: LunchCity[] }) => (
   <div class="wrap hub-grid section-pad">
-    {lunch && <LunchCard city={lunch} />}
+    {lunch.map((l) => <LunchCard key={l.slug} city={l} />)}
     {articles.map((a, i) => <ArticleCard key={a.slug} article={a} ctx={ctxFor(a, taxonomy)} i={i} />)}
-    {!articles.length && !lunch && <EmptyState what={what} />}
+    {!articles.length && !lunch.length && <EmptyState what={what} />}
   </div>
 );
 
@@ -71,7 +71,7 @@ export function CitiesIndex({ cities, articles, lunch }: { cities: City[]; artic
             </SectionHead>
             <div class="district-list">
               {c.districts.map((d) => <DistrictTile key={d.slug} district={d} guides={guidesIn(articles, d)} />)}
-              {lunchFor(lunch, c) && <LunchCard city={lunchFor(lunch, c)!} />}
+              {lunchFor(lunch, c).map((l) => <LunchCard key={l.slug} city={l} />)}
             </div>
           </section>
         ))}
@@ -80,9 +80,9 @@ export function CitiesIndex({ cities, articles, lunch }: { cities: City[]; artic
   );
 }
 
-export function CityPage({ city, taxonomy, articles, lunch }: { city: City; taxonomy: Taxonomy; articles: BuiltArticle[]; lunch?: LunchCity }) {
+export function CityPage({ city, taxonomy, articles, lunch }: { city: City; taxonomy: Taxonomy; articles: BuiltArticle[]; lunch?: LunchCity[] }) {
   const list = articlesInCity(articles, city);
-  const guides = list.length + (lunch ? 1 : 0);
+  const guides = list.length + (lunch?.length ?? 0);
   return (
     <>
       <Breadcrumbs items={[{ name: 'Home', path: '/' }, { name: 'Cities', path: '/cities/' }, { name: city.name, path: `/city/${city.slug}/` }]} />

@@ -5,7 +5,7 @@
 // Facts come from Google Maps only; a spot Google can't match confidently stays a video-only mention.
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { validateLunchCity, type LunchCity, type LunchSpot } from '../src/lib/lunch.js';
+import { lunchTitle, validateLunchCity, type LunchCity, type LunchSpot } from '../src/lib/lunch.js';
 import type { Faq } from '../src/types/content.js';
 import { hoursSummary, priceSymbol } from './draft.js';
 import { createLlm, extractJson } from './llm.js';
@@ -127,22 +127,23 @@ export function pickSpots<T extends Pick<SpotFacts, 'videoIds' | 'reviewCount'>>
   return spots.filter((s) => keep.has(s));
 }
 
-export function buildLunchPrompt(city: LunchCity, spots: readonly SpotFacts[]): string {
+export function buildLunchPrompt(city: LunchCity, spots: readonly SpotFacts[], otherAngles: readonly string[] = []): string {
   const videos = city.videos.map((v) => ({ id: v.id, spot: v.spot, neighbourhood: v.neighbourhood, note: v.note, views: v.views, postedAt: v.postedAt }));
   const places = spots.map((s) => ({ id: s.id, name: s.name, category: s.category, rating: s.rating, reviewCount: s.reviewCount, price: s.priceLevel, address: s.address, hours: s.hours, videoIds: s.videoIds, reviews: s.reviews.map((r) => r.text.slice(0, 400)) }));
-  return `You are an editor at Local Eatery, a food guide. Write an article titled "Lunch in my city | ${city.city}" from the TikTok "lunch in my city" videos and Google Maps facts below.
+  return `You are an editor at Local Eatery, a food guide. Write an article titled "${lunchTitle(city)}" from the TikTok "lunch in my city" videos and Google Maps facts below.
 
 Voice: a well-edited city food guide. Clear, specific, warm, confident. Full sentences that read like an article, not a list of video captions. Name places and neighbourhoods, say what to order and why it suits lunch. No hype words (must-try, hidden gem, foodie, vibes), no emojis, no exclamation marks, no em dashes. Do not refer to "creators" or "TikTokers" more than once in the whole piece; write about the food and the city.
 
 Facts: use only what is in the data. Prices and dishes come only from the video notes. Ratings, review counts, addresses and hours come only from the Google Maps data. Never quote review text word for word; you may sum up what reviewers mention. If something is not in the data, leave it out.
 
-Return one JSON object with exactly these keys:
+${city.angle ? `This article's angle is "${city.angle}": keep the whole piece about that.\n\n` : ''}Return one JSON object with exactly these keys:
 - "description": one sentence, at most 155 characters, for search results.
 - "quickAnswer": two or three sentences that answer "where should I get lunch in ${city.city}?" naming the strongest picks.
 - "intro": array of 2 or 3 paragraphs (60 to 110 words each) setting out what lunch in ${city.city} looks like in these videos: the kinds of food, neighbourhoods and price range, and how to use this guide.
 - "spots": object keyed by each place id below, each value {"summary": [1 or 2 paragraphs, 50 to 100 words each, on what the videos show, what to order and what Google reviewers say], "bestFor": "at most 8 words, e.g. 'A quick €10 sandwich near the Marais'"}. Include every place id, no others.
 - "faq": array of 3 or 4 {"q", "a"} about lunch in ${city.city} that this data can answer (cheap options, neighbourhoods, what to expect). Answers 1 to 3 sentences.
-- "closing": {"heading": a short heading, "body": [one paragraph of 40 to 80 words]}.
+- "closing": {"heading": a short heading, "body": [one paragraph of 40 to 80 words]}.${city.angle ? '' : `
+- "angle": the article's angle for its title "Lunch in my city | ${city.city}: <angle>". At most 40 characters, sentence case, true of every video and place here (a food type, price point, neighbourhood or lunch format)${otherAngles.length ? `, and clearly different from the city's other articles: ${otherAngles.map((a) => `"${a}"`).join(', ')}` : ''}. Write the whole piece to fit it.`}
 
 City: ${city.city}, ${city.country}
 Videos: ${JSON.stringify(videos)}
@@ -150,6 +151,7 @@ Google Maps places: ${JSON.stringify(places)}`;
 }
 
 export interface LunchProse {
+  angle?: string;
   description: string;
   quickAnswer: string;
   intro: string[];
@@ -175,12 +177,14 @@ export function parseLunchProse(raw: unknown, spotIds: readonly string[]): Lunch
   if (!isRecord(spots) || !spotIds.every((id) => isRecord(spots[id]) && isTexts(spots[id].summary) && isText(spots[id].bestFor))) throw new Error('prose is missing a spot write-up');
   if (!Array.isArray(faq) || !faq.every((f) => isRecord(f) && isText(f.q) && isText(f.a))) throw new Error('prose faq is malformed');
   if (!isRecord(closing) || !isText(closing.heading) || !isTexts(closing.body)) throw new Error('prose closing is malformed');
-  return { description: description.slice(0, 160), quickAnswer, intro, spots: spots as LunchProse['spots'], faq: faq as Faq[], closing: closing as LunchProse['closing'] };
+  const angle = isText(raw.angle) && raw.angle.length <= 60 ? raw.angle.trim() : undefined;
+  return { ...(angle ? { angle } : {}), description: description.slice(0, 160), quickAnswer, intro, spots: spots as LunchProse['spots'], faq: faq as Faq[], closing: closing as LunchProse['closing'] };
 }
 
 export function applyLunchProse(city: LunchCity, spots: readonly SpotFacts[], prose: LunchProse, today: string): LunchCity {
   return {
     ...city,
+    ...(city.angle || !prose.angle ? {} : { angle: prose.angle }),
     description: prose.description,
     quickAnswer: prose.quickAnswer,
     intro: prose.intro,
@@ -191,9 +195,9 @@ export function applyLunchProse(city: LunchCity, spots: readonly SpotFacts[], pr
   };
 }
 
-export async function enrichLunchCity(city: LunchCity, { places, llm, today, log }: { places: PlacesClient; llm: Llm; today: string; log: (m: string) => void }): Promise<LunchCity> {
+export async function enrichLunchCity(city: LunchCity, { places, llm, today, log, otherAngles = [] }: { places: PlacesClient; llm: Llm; today: string; log: (m: string) => void; otherAngles?: readonly string[] }): Promise<LunchCity> {
   const spots = await matchSpots(places, city, today, log);
-  const prompt = buildLunchPrompt(city, spots);
+  const prompt = buildLunchPrompt(city, spots, otherAngles);
   const write = async (): Promise<LunchProse> => parseLunchProse(extractJson(await llm.generate(prompt, { json: true, maxTokens: 12000 })), spots.map((s) => s.id));
   // One retry: models occasionally return a cut-off or malformed reply.
   const prose = await write().catch((err: unknown) => { log(`${city.slug}: writer reply unusable (${errorMessage(err)}), retrying`); return write(); });
@@ -220,6 +224,8 @@ async function main(): Promise<void> {
   const done = new Set(args.includes('--skip-done') ? await readdir(resolve(outDir)) : []);
   const files = (await readdir(resolve(inDir))).filter((f) => f.endsWith('.json') && !done.has(f)).sort();
   const failed: string[] = [];
+  const all = await Promise.all((await readdir(resolve(inDir))).filter((f) => f.endsWith('.json')).map(async (f) => JSON.parse(await readFile(join(resolve(inDir), f), 'utf8')) as LunchCity));
+  const anglesFor = (c: LunchCity): string[] => all.filter((o) => o.city === c.city && o.slug !== c.slug && o.angle).map((o) => o.angle!);
   const queue = [...files];
   const worker = async (): Promise<void> => {
     for (let file = queue.shift(); file; file = queue.shift()) await enrichFile(file);
@@ -228,7 +234,7 @@ async function main(): Promise<void> {
     const city = JSON.parse(await readFile(join(resolve(inDir), file), 'utf8')) as LunchCity;
     if (only && !only.has(city.slug)) return;
     try {
-      const enriched = await enrichLunchCity(city, { places, llm, today, log });
+      const enriched = await enrichLunchCity(city, { places, llm, today, log, otherAngles: anglesFor(city) });
       await writeFile(join(resolve(outDir), file), `${JSON.stringify(enriched, null, 2)}\n`);
       log(`${city.slug}: written with ${enriched.spots?.length ?? 0} Google Maps spots`);
     } catch (err) {

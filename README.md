@@ -146,7 +146,7 @@ curl -X DELETE -H "Authorization: Bearer $CRON_SECRET" "https://<domain>/api/dra
 
 ## Lunch in my city (TikTok)
 
-One guide per city, titled `Lunch in my city | <City>`, at `/guides/lunch-in-my-city-<slug>/`, built from 6–10 TikTok videos of the trend shown in TikTok's own player. Each is listed on its city's page (`/city/<city>/`), on `/cities/` and in the home city grid; a city with no neighbourhood guides yet gets a city page from its lunch guide alone.
+One guide per city, titled `Lunch in my city | <City>`, at `/guides/lunch-in-my-city-<slug>/`, built only from TikTok videos whose caption or hashtags say "lunch in my city" / #lunchinmycity (one is enough), shown in TikTok's own player. A city can have several articles, each with an angle in its title (`Lunch in my city | Paris: Sandwich counters`, slug `paris-sandwich-counters`). Each is listed on its city's page (`/city/<city>/`), on `/cities/` and in the home city grid; a city with no neighbourhood guides yet gets a city page from its lunch guide alone.
 
 The posts live in Vercel Blob with the other guides, at `articles/published/lunch-in-my-city-<slug>.json` with `"kind": "lunch-in-my-city"` (`pipeline/lunch-store.ts`); the Maps-guide loader skips them by that `kind`. They are validated at build time by `src/lib/lunch.ts`; an invalid one is skipped. They are gathered by hand with Monid's free TikTok search (`sft` `/free/tiktok/search`, query `lunch in my city <City>`); notes and intros are paraphrased, never copied captions. Each post is then turned into a full article with `npm run lunch:enrich -- <in folder> <out folder> [--only paris,tokyo]` (`pipeline/enrich-lunch.ts`, needs `GOOGLE_MAPS_API_KEY` and an LLM key). Every restaurant named in the videos is looked up on Google Maps (Text Search inside the city's map area, then Place Details); a result is used only when its name shares nearly every distinctive word with the name in the video, otherwise the spot stays a video-only mention. The model then writes the description, quick answer, intro, one write-up per restaurant, FAQ and closing from the video notes and Google facts; the post is validated before it is written. The page shows each restaurant like a Maps guide (photo, rating, address, hours, two Google reviews with attribution) with its videos underneath, then the remaining videos.
 
@@ -155,6 +155,7 @@ The Blob store only trusts the deployment itself, so uploads go through the site
 ```bash
 npm run lunch:push -- <folder>            # uses CRON_SECRET from .env, posts to localeatery.food
 npm run lunch:push -- <folder> --deploy   # then rebuild the site via the Deploy Hook
+npm run lunch:push -- <folder> --deploy --prune   # also remove posts from Blob that aren't in the folder
 ```
 
 ## Keyword bank (DataForSEO)

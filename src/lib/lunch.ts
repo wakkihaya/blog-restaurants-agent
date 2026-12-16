@@ -55,6 +55,8 @@ export interface LunchCity {
   countryCode: string;
   query: string;
   fetchedAt: string;
+  /** What this article's videos share, e.g. "Sandwich counters"; a city can have several articles, one per angle. */
+  angle?: string;
   description: string;
   intro: string[];
   videos: LunchVideo[];
@@ -66,9 +68,10 @@ export interface LunchCity {
   updatedAt?: string;
 }
 
-export const MIN_VIDEOS = 3;
+/** Only real #lunchinmycity videos are used, so a city may have just one. */
+export const MIN_VIDEOS = 1;
 
-export const lunchTitle = (c: Pick<LunchCity, 'city'>): string => `Lunch in my city | ${c.city}`;
+export const lunchTitle = (c: Pick<LunchCity, 'city' | 'angle'>): string => `Lunch in my city | ${c.city}${c.angle ? `: ${c.angle}` : ''}`;
 /** A lunch post is a guide like any other, filed under its city. */
 export const lunchPath = (c: Pick<LunchCity, 'slug'>): string => `/guides/lunch-in-my-city-${c.slug}/`;
 /** TikTok's embed player for one video (no autoplay, no related videos). */
@@ -114,6 +117,7 @@ function spotErrors(v: unknown, i: number, videoIds: ReadonlySet<unknown>): stri
 function articleErrors(c: Record<string, unknown>): string[] {
   const errors: string[] = [];
   if (c.quickAnswer !== undefined && !isText(c.quickAnswer)) errors.push('quickAnswer must be text');
+  if (c.angle !== undefined && !(isText(c.angle) && c.angle.length <= 60)) errors.push('angle must be text of at most 60 characters');
   if (c.updatedAt !== undefined && !(isText(c.updatedAt) && DATE.test(c.updatedAt))) errors.push('updatedAt must be a date');
   if (c.faq !== undefined && !(Array.isArray(c.faq) && c.faq.every((f) => f && isText((f as Faq).q) && isText((f as Faq).a)))) errors.push('faq entries need q and a');
   const closing = c.closing as { heading?: unknown; body?: unknown } | undefined;
@@ -138,7 +142,7 @@ export function validateLunchCity(input: unknown): string[] {
   if (!isText(c.fetchedAt) || !DATE.test(c.fetchedAt)) errors.push('fetchedAt must be a date');
   if (!Array.isArray(c.intro) || !c.intro.length || !c.intro.every(isText)) errors.push('intro needs at least one paragraph');
   if (!Array.isArray(c.videos)) return [...errors, 'videos must be a list'];
-  if (c.videos.length < MIN_VIDEOS) errors.push(`needs at least ${MIN_VIDEOS} videos, has ${c.videos.length}`);
+  if (c.videos.length < MIN_VIDEOS) errors.push(`needs at least ${MIN_VIDEOS} video${MIN_VIDEOS === 1 ? '' : 's'}, has ${c.videos.length}`);
   const ids = c.videos.map((v) => (v as { id?: unknown })?.id);
   if (new Set(ids).size !== ids.length) errors.push('videos repeat an id');
   return [...errors, ...c.videos.flatMap(videoErrors), ...articleErrors(c)];

@@ -39,13 +39,27 @@ function VideoEntry({ video, i, city }: { video: LunchVideo; i: number; city: st
   );
 }
 
-function OtherCities({ cities, current }: { cities: LunchCity[]; current: string }) {
-  const others = cities.filter((c) => c.slug !== current);
-  if (!others.length) return null;
+/** More lunch articles in the same city, then one link per other city (its general article first). */
+function OtherCities({ cities, current }: { cities: LunchCity[]; current: LunchCity }) {
+  const here = citySlug(current);
+  const sameCity = cities.filter((c) => c.slug !== current.slug && citySlug(c) === here);
+  const firstPerCity = new Map<string, LunchCity>();
+  for (const c of cities) {
+    const prev = firstPerCity.get(citySlug(c));
+    if (citySlug(c) !== here && (!prev || (prev.angle && !c.angle))) firstPerCity.set(citySlug(c), c);
+  }
+  const otherCities = [...firstPerCity.values()].sort((a, b) => a.city.localeCompare(b.city));
+  if (!sameCity.length && !otherCities.length) return null;
   return (
-    <nav class="wrap section-pad lunch-others" aria-label="Lunch in other cities">
-      <h2>Lunch in other cities</h2>
-      <div class="chips">{others.map((c) => <a key={c.slug} class="chip" href={lunchPath(c)}>{c.city}</a>)}</div>
+    <nav class="wrap section-pad lunch-others" aria-label="More lunch guides">
+      {sameCity.length > 0 && <>
+        <h2>More lunch in {current.city}</h2>
+        <div class="chips">{sameCity.map((c) => <a key={c.slug} class="chip" href={lunchPath(c)}>{c.angle ?? lunchTitle(c)}</a>)}</div>
+      </>}
+      {otherCities.length > 0 && <>
+        <h2>Lunch in other cities</h2>
+        <div class="chips">{otherCities.map((c) => <a key={c.slug} class="chip" href={lunchPath(c)}>{c.city}</a>)}</div>
+      </>}
     </nav>
   );
 }
@@ -209,7 +223,7 @@ export function LunchCityPage({ city, cities }: { city: LunchCity; cities: Lunch
     <>
       <Breadcrumbs items={lunchCrumbs(city)} />
       {city.spots?.length ? <LunchArticle city={city} spots={city.spots} /> : <VideoList city={city} />}
-      <OtherCities cities={cities} current={city.slug} />
+      <OtherCities cities={cities} current={city} />
     </>
   );
 }
