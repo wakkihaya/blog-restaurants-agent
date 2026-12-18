@@ -7,3 +7,4 @@ coverage/
 .claude/
 !.env.example
 .drafts/
+outreach/

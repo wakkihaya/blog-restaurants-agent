@@ -147,3 +147,12 @@ export function renderFaviconIco(sizes: readonly number[] = [16, 32, 48]): Buffe
   });
   return Buffer.concat([header, ...images]);
 }
+
+/** "Featured on Local Eatery" badge that featured places can put on their own sites (see pipeline/outreach.ts). */
+export const FEATURED_BADGE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 60" width="180" height="60" role="img" aria-label="Featured on Local Eatery">`
+  + `<rect x="1" y="1" width="178" height="58" rx="10" fill="#F5F0E8" stroke="${hex(TILE.color)}" stroke-width="2"/>`
+  + `<rect x="10" y="12" width="36" height="36" rx="9" fill="${hex(TILE.color)}"/>`
+  + `<path d="M21 20v18h12" fill="none" stroke="${hex(L_STROKE.color)}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`
+  + `<circle cx="38" cy="22" r="4" fill="${hex(DOT.color)}"/>`
+  + `<text x="56" y="26" font-family="Georgia, 'Times New Roman', serif" font-size="11" fill="#6B5B45" letter-spacing=".08em">FEATURED ON</text>`
+  + `<text x="56" y="44" font-family="Georgia, 'Times New Roman', serif" font-size="17" font-weight="700" fill="#2B2118">Local Eatery</text></svg>`;

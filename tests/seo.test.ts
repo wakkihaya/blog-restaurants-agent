@@ -64,3 +64,17 @@ test('sitemap leaves out noindex pages', () => {
   assert.ok(xml.includes('https://localeatery.food/'));
   assert.ok(!xml.includes('/district/empty/'));
 });
+
+test('guideTitle adds the year when it fits and is not already there', async () => {
+  const { guideTitle } = await import('../src/lib/seo.js');
+  assert.equal(guideTitle('Late-Night Food in Belltown, Seattle', '2026-12-18'), 'Late-Night Food in Belltown, Seattle (2026)');
+  assert.equal(guideTitle('Best Late-Night Food in 2026', '2026-12-18'), 'Best Late-Night Food in 2026');
+  const long = 'x'.repeat(55);
+  assert.equal(guideTitle(long, '2026-12-18'), long);
+});
+
+test('title overrides keep only usable strings', async () => {
+  const { parseTitleOverrides } = await import('../src/lib/seo.js');
+  assert.deepEqual(parseTitleOverrides({ _comment: 'x', a: 'Good title', b: 42, c: '', d: 'y'.repeat(61) }), { a: 'Good title' });
+  assert.deepEqual(parseTitleOverrides(null), {});
+});

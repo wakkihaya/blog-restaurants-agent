@@ -207,7 +207,7 @@ test('the plan run is idle when enough topics are queued, and off without a Gemi
 });
 
 test('once the repo queue is used up, a plan run feeds the writing run a new neighbourhood', async () => {
-  const { handler, planHandler, store, plan } = setup({}, {
+  const { handler, planHandler, store, plan } = setup({ FOCUS_CITIES: 'off' }, {
     searchLlm: scoutLlm([gracia]),
     clients: { ...fixtures, places: { ...fixtures.places, ...areaPlaces } },
   });
@@ -279,4 +279,17 @@ test('unauthorized calls leave no record, and a broken record store never fails 
   const broken: RunLog = { write: async () => { throw new Error('blob down'); }, recent: async () => [] };
   const res = await setup({}, { runLog: broken }).handler(req('Bearer abc'));
   assert.equal((await res.json()).status, 'published');
+});
+
+test('with focus cities, the planner rejects a new city and reports the focus', async () => {
+  const { planHandler, store } = setup({ FOCUS_CITIES: 'Tokyo' }, {
+    searchLlm: scoutLlm([gracia]),
+    clients: { ...fixtures, places: { ...fixtures.places, ...areaPlaces } },
+  });
+  const { queue } = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../pipeline/topics.json', import.meta.url), 'utf8')) as { queue: { district: string; scenario: string }[] };
+  await Promise.all(queue.map((t, i) => store.save('published', { slug: `done-${i}`, district: t.district, scenario: t.scenario })));
+  const body = await (await planHandler(req('Bearer abc'))).json();
+  assert.deepEqual(body.focus, ['Tokyo']);
+  assert.equal(body.added.length, 0);
+  assert.match(body.rejected[0].reason, /outside the focus cities/);
 });

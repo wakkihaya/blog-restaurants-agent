@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  DFS_ENDPOINT, emptyBank, loadKeywordBank, maxCost, mergeBank, mineKeywords, openKeywords, parseBank, parseRanked, rankedRequest, scenarioOf,
+  DFS_ENDPOINT, PLACE_REGEXES, placeRegexes, emptyBank, loadKeywordBank, maxCost, mergeBank, mineKeywords, openKeywords, parseBank, parseRanked, rankedRequest, scenarioOf,
   type KeywordRow,
 } from '../pipeline/keywords.js';
 import { parseArgs } from '../pipeline/mine-keywords.js';
@@ -45,14 +45,15 @@ test('the request filters on DataForSEO\'s side and caps rows', () => {
   assert.equal(req.location_code, 2840);
   const filters = (req.filters as unknown[]).filter(Array.isArray);
   assert.deepEqual(filters.slice(0, 3), [
-    ['keyword_data.keyword_info.search_volume', '>=', 150],
-    ['keyword_data.keyword_properties.keyword_difficulty', '<=', 45],
+    ['keyword_data.keyword_info.search_volume', '>=', 30],
+    ['keyword_data.keyword_properties.keyword_difficulty', '<=', 35],
     ['ranked_serp_element.serp_item.rank_group', '<=', 30],
   ]);
   assert.equal((filters[3] as unknown[])[1], 'regex', 'situation words are matched before rows are billed');
   assert.throws(() => rankedRequest('not a domain', 'us', 10), /domain/);
   assert.throws(() => rankedRequest('a.com', 'mars', 10), /location/);
-  assert.equal(maxCost(2, 150).toFixed(3), '0.060');
+  assert.equal(maxCost(2, 150, 1).toFixed(3), '0.060');
+  assert.equal(maxCost(2, 150).toFixed(3), (0.06 * PLACE_REGEXES.length).toFixed(3), 'one request per place pattern');
 });
 
 test('responses are parsed defensively; off-topic rows dropped', () => {
@@ -70,9 +71,12 @@ test('mining sends the key, stops on HTTP errors and totals the cost', async () 
     fetchImpl: async (url, init) => { assert.equal(url, DFS_ENDPOINT); seen.push(init!); return Response.json(ok([item('late night eats sf', 300)], 0.01)); },
   });
   assert.equal((seen[0].headers as Record<string, string>).Authorization, 'Basic abc');
-  assert.equal(JSON.parse(String(seen[1].body))[0].target, 'eater.com');
-  assert.equal(res.rows.length, 2);
-  assert.equal(res.cost, 0.02);
+  const n = PLACE_REGEXES.length;
+  assert.equal(seen.length, 2 * n, 'one request per target and place pattern');
+  assert.equal(JSON.parse(String(seen[n].body))[0].target, 'eater.com');
+  assert.deepEqual(new Set(seen.slice(0, n).map((i) => JSON.parse(String(i.body))[0].filters[8][2])).size, n, 'each request uses a different place pattern');
+  assert.equal(res.rows.length, 2 * n);
+  assert.equal(res.cost.toFixed(4), (0.01 * 2 * n).toFixed(4));
   await assert.rejects(mineKeywords({ auth: 'x', targets: ['a.com'], location: 'us', limit: 1, fetchImpl: async () => new Response('nope', { status: 401 }) }), /401/);
 });
 
@@ -80,7 +84,7 @@ test('the bank merges by keyword, sorts by volume and hands out unclaimed search
   const bank = mergeBank(mergeBank(emptyBank(), [row('a late night', 200), row('b late night', 900)]), [row('a late night', 500)]);
   assert.deepEqual(bank.keywords.map((r) => [r.keyword, r.volume]), [['b late night', 900], ['a late night', 500]]);
   assert.deepEqual(openKeywords(bank, new Set(['b late night']), 5).map((r) => r.keyword), ['a late night']);
-  assert.deepEqual(parseBank({ keywords: [row('x', 1), { keyword: 1 }] }).keywords.length, 1);
+  assert.deepEqual(parseBank({ keywords: [row('late night food nyc', 1), row('x', 1), { keyword: 1 }] }).keywords.length, 1, 'rows must still name a place');
   assert.deepEqual((await loadKeywordBank(new URL('file:///nonexistent/keywords.json'))).keywords, []);
   assert.ok(Array.isArray((await loadKeywordBank()).keywords), 'the committed bank parses');
 });
@@ -119,4 +123,53 @@ test('open searches: one per city and situation; claiming one closes its group',
   ]);
   assert.deepEqual(openKeywords(bank, new Set(), 10).map((r) => r.keyword), ['late night eats atlanta', 'dog friendly restaurants atlanta', 'late night diner nyc']);
   assert.deepEqual(openKeywords(bank, new Set(['late night food in atlanta', 'late night diner nyc']), 10).map((r) => r.keyword), ['dog friendly restaurants atlanta'], 'nyc and manhattan are one city');
+});
+
+test('neighbourhood searches count as places and fold into their city', async () => {
+  const { namesCity, cityOf, areaOf } = await import('../pipeline/keywords.js');
+  assert.equal(namesCity('dog friendly brunch kitsilano'), true);
+  assert.equal(areaOf('late night food west village'), 'west village');
+  assert.equal(cityOf('late night food west village'), 'new york');
+  assert.equal(areaOf('late night food nyc'), null);
+  assert.equal(namesCity('diego chicago restaurant dinner late night weekend brunch'), false, 'glued-together searches are dropped');
+  assert.equal(scenarioOf('cozy cafes shimokitazawa'), 'rainy-day');
+});
+
+test('open searches: neighbourhood first, unknown difficulty last, each area its own group', async () => {
+  const { difficultyKnown } = await import('../pipeline/keywords.js');
+  assert.equal(difficultyKnown({ difficulty: 0, volume: 4400 }), false, 'a 0 at high volume means no data');
+  assert.equal(difficultyKnown({ difficulty: 0, volume: 90 }), true);
+  const bank = mergeBank(emptyBank(), [
+    { ...row('late night food atlanta', 4400), difficulty: 0 },
+    row('late night food chicago', 2400),
+    row('late night food west loop', 90),
+    row('late night food wicker park', 50),
+  ]);
+  assert.deepEqual(openKeywords(bank, new Set(), 10).map((r) => r.keyword),
+    ['late night food west loop', 'late night food wicker park', 'late night food chicago', 'late night food atlanta']);
+});
+
+test('place names are split into patterns DataForSEO accepts, losing none', () => {
+  assert.ok(PLACE_REGEXES.length > 1);
+  assert.ok(PLACE_REGEXES.every((r) => r.length <= 600));
+  assert.deepEqual(placeRegexes(['aa', 'bb', 'cc'], 12), ['\\b(aa|bb)\\b', '\\b(cc)\\b']);
+  const all = PLACE_REGEXES.flatMap((r) => r.slice(3, -3).split('|'));
+  assert.ok(all.includes('kitsilano') && all.includes('new york'));
+});
+
+test('only searches about eating or drinking out are usable', async () => {
+  const { usableKeyword } = await import('../pipeline/keywords.js');
+  assert.equal(usableKeyword('late night food williamsburg'), true);
+  assert.equal(usableKeyword('romantic restaurants in greenwich village'), true);
+  assert.equal(usableKeyword('24 hour spa koreatown'), false);
+  assert.equal(usableKeyword('midnight sun castro'), false);
+  assert.equal(usableKeyword('date night ideas boston'), false);
+});
+
+test('a city named in the search wins over the neighbourhood\'s usual city', async () => {
+  const { cityOf } = await import('../pipeline/keywords.js');
+  assert.equal(cityOf('romantic restaurants chelsea london'), 'london');
+  assert.equal(cityOf('romantic restaurants chelsea'), 'new york');
+  const bank = mergeBank(emptyBank(), [row('late night food chelsea london', 90), row('late night food chelsea', 80)]);
+  assert.equal(openKeywords(bank, new Set(['late night food chelsea']), 10).length, 1, 'London Chelsea is its own group');
 });

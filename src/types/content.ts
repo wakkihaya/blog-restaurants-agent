@@ -150,6 +150,8 @@ export interface Topic {
   district: string;
   scenario: string;
   workingTitle: string;
+  /** The real Google search this guide answers (from content/keywords.json); drives slug and title. */
+  keyword?: string;
 }
 
 export const topicKey = (t: { district: string; scenario: string }): string => `${t.district}:${t.scenario}`;
