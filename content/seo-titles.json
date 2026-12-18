@@ -1,0 +1,9 @@
+{
+  "_comment": "Search titles (<title> and share card) for published guides, keyed by slug. Use when a guide's slug targets a real search its title does not say. The page H1 is unchanged.",
+  "nyc-restaurants-romantic": "Romantic Restaurants in NYC: Greenwich Village Picks",
+  "date-night-dallas": "Date Night in Dallas: Bishop Arts District Picks",
+  "most-romantic-restaurant-in-chicago": "Most Romantic Restaurants in Chicago: West Loop",
+  "date-night-ideas-boston": "Date Night Ideas in Boston: North End Restaurants",
+  "late-night-dining-seattle": "Late-Night Dining in Seattle: Belltown Picks",
+  "late-night-eats-in-chicago": "Late-Night Eats in Chicago: River North Picks"
+}

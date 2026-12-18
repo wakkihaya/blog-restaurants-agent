@@ -137,6 +137,8 @@ curl -X DELETE -H "Authorization: Bearer $CRON_SECRET" "https://<domain>/api/dra
 | `MAPS_TOOLS_PRO=1` | no | Pro SKU: 10 results per query + `include_extended_details` |
 | `DISABLE_MAPS_MCP=1` | no | Skip the MCP, use Places Text Search only |
 | `PLANNER_TARGET` | no | Topics the planner keeps queued (default 10) |
+| `FOCUS_CITIES` | no | Cities the planner fills, comma-separated, or `off` (default: the 3 with the most guides; see *Focus cities*) |
+| `FOCUS_CITY_COUNT` | no | How many cities the automatic focus picks (default 3) |
 | `PLANNER_MODEL` | no | Model for the planner's search calls (defaults to `GEMINI_MODEL`) |
 | `PLANNER_FALLBACK_MODEL` | no | Used when that model is overloaded or slow (default `gemini-flash-lite-latest`) |
 | `DISABLE_PLANNER=1` | no | Turn the planner off; only `pipeline/topics.json` is written |
@@ -168,14 +170,41 @@ npm run keywords -- theinfatuation.com --limit 150 --go      # mines and merges 
 npm run keywords -- timeout.com --location uk --go           # us (default), uk, ca, au
 ```
 
-- Uses DataForSEO Labs `ranked_keywords/live` ($0.012 per request + $0.00012 per row), with every filter applied on DataForSEO's side so only useful rows are billed: 150+ monthly searches, difficulty 45 or less, competitor in the top 30, one of our situations in the wording, a city named, no "near me".
-- At most 5 domains and 500 rows per domain per run. 150 rows cost $0.03.
+- Uses DataForSEO Labs `ranked_keywords/live` ($0.012 per request + $0.00012 per row), with every filter applied on DataForSEO's side so only useful rows are billed: 30+ monthly searches, difficulty 35 or less, competitor in the top 30, one of our situations in the wording, a city **or a known food neighbourhood** (`AREA_CITY` in `pipeline/keywords.ts`) named, no "near me". DataForSEO caps regex length, so place names go out as a few shorter patterns: one request per domain per pattern.
+- Locally, a search must also be about eating or drinking out (drops spas, hotels, bar names) and at most 7 words (drops glued-together searches). Rows that fail today's checks drop out when the bank is loaded.
+- Long-tail on purpose: city-wide head terms ("romantic restaurants chicago", thousands a month) belong to The Infatuation, Eater and Time Out. Neighbourhood searches ("romantic restaurants in greenwich village", 260 a month, difficulty 2) are the ones a new site can win.
+- At most 5 domains and 500 rows per request. The December 2026 mine (theinfatuation.com, timeout.com, eater.com, US) cost $0.50.
 - Needs `DATAFORSEO_AUTH` (the API key from the DataForSEO dashboard) in `.env`. It isn't needed in Vercel.
-- Review the diff and commit `content/keywords.json`. Each plan run offers the planner up to 25 unclaimed searches (one per city and situation), and a topic that answers one records it as `keyword` in the plan.
+- Review the diff and commit `content/keywords.json`. Each plan run offers the planner up to 25 unclaimed searches in the focus cities, one per place and situation: neighbourhood searches first, then searches with a trustworthy difficulty (DataForSEO's 0 at 1,000+ searches means "no data"), then by volume.
+- **The search drives the guide.** A topic that answers a search keeps it (`keyword`) through the queue to the writer: the slug is the search's words (plus the neighbourhood when the search is city-wide), and the title, description and first FAQ must use its wording.
+
+## Focus cities
+
+The planner goes deep in a few cities instead of adding a new city every day: Google trusts a site on a city once it covers many of that city's neighbourhoods and situations, and the hubs only help with depth.
+
+| `FOCUS_CITIES` | Effect |
+|---|---|
+| unset | The `FOCUS_CITY_COUNT` (default 3) cities with the most guides |
+| `New York,Chicago,San Francisco` | Only these cities (names as in the taxonomy; accents and case don't matter) |
+| `off` | Old behaviour: rotate world regions, add new cities, follow reader cities |
+
+With a focus, the scout searches events and weather for those cities, proposes only uncovered neighbourhood + situation pairs there, and rejects anything else (`outside the focus cities` in the plan run's `rejected`). The plan run's response lists the `focus` it used. Timely topics look 2-6 weeks ahead so a guide is indexed before people search for it.
+
+## Featured-restaurant outreach
+
+```bash
+npm run outreach                        # every featured place -> outreach/featured.csv (git-ignored)
+npm run outreach -- --city "New York"
+```
+
+Reads the live site's `search-index.json` and writes one row per featured place: its spot in the guide, a short message, and HTML for the "Featured on Local Eatery" badge (`/assets/featured-badge.svg`), which links back to the guide. Nothing is sent: reach out by hand (Instagram DM or the place's contact form). A place that shares the guide or adds the badge brings readers and a backlink.
+
 ## SEO / AEO
 
 - Quick-answer box at the top of every guide; question-phrased H2s; FAQ; comparison table.
 - JSON-LD per page, canonical, OG, `article:modified_time`, visible "Updated" date.
+- Guide titles lead with the number of places; the `<title>` adds the year of the last check when it fits ("… (2026)").
+- `content/seo-titles.json` overrides the `<title>` and share card of a published guide by slug, for guides whose slug targets a search their title doesn't say. The H1 is unchanged.
 - `sitemap.xml`, `robots.txt` (AI crawlers allowed), `llms.txt` + `llms-full.txt`, `rss.xml`.
 - Hub pages per situation and per district for internal linking.
 

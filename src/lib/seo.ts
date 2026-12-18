@@ -15,6 +15,20 @@ export function pageTitle(site: SiteConfig, path: string, title: string): string
   return branded.length <= TITLE_MAX ? branded : title;
 }
 
+/** A guide's <title>: the year it was last checked, when that still fits ("… (2026)"). */
+export function guideTitle(title: string, updatedAt: string): string {
+  const year = updatedAt.slice(0, 4);
+  const dated = `${title} (${year})`;
+  return /^\d{4}$/.test(year) && !title.includes(year) && dated.length <= TITLE_MAX ? dated : title;
+}
+
+/** Hand-written search titles (content/seo-titles.json), keyed by slug. Anything malformed is ignored. */
+export function parseTitleOverrides(value: unknown): Record<string, string> {
+  if (!value || typeof value !== 'object') return {};
+  return Object.fromEntries(Object.entries(value as Record<string, unknown>)
+    .filter((e): e is [string, string] => !e[0].startsWith('_') && typeof e[1] === 'string' && e[1].trim().length > 0 && e[1].length <= TITLE_MAX));
+}
+
 export function metaDescription(text: string, max = DESCRIPTION_MAX): string {
   const clean = text.replace(/\s+/g, ' ').trim();
   if (clean.length <= max) return clean;

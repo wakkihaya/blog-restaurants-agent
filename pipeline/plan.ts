@@ -18,8 +18,6 @@ export interface PlannedTopic extends Topic {
   addedAt: string;
   /** Why the scout picked it (timely signal, coverage gap); kept for review, never published. */
   why?: string;
-  /** The real Google search (from content/keywords.json) this topic answers. */
-  keyword?: string;
 }
 
 export interface SkippedTopic {
@@ -48,7 +46,8 @@ const DISTRICT_FIELDS = ['slug', 'name', 'city', 'country', 'countryCode', 'blur
 const isPlannedDistrict = (v: unknown): v is PlannedDistrict =>
   isRecord(v) && DISTRICT_FIELDS.every((k) => isString(v[k])) && typeof v.region === 'string' && isBounds(v.bounds);
 const isPlannedTopic = (v: unknown): v is PlannedTopic =>
-  isRecord(v) && isString(v.district) && isString(v.scenario) && isString(v.workingTitle) && isString(v.addedAt);
+  isRecord(v) && isString(v.district) && isString(v.scenario) && isString(v.workingTitle) && isString(v.addedAt)
+  && (v.keyword === undefined || typeof v.keyword === 'string');
 const isSkipped = (v: unknown): v is SkippedTopic =>
   isRecord(v) && isString(v.district) && isString(v.scenario) && isString(v.at) && typeof v.reason === 'string';
 
@@ -82,7 +81,7 @@ export function withPlan<C extends PlanContext>(context: C, plan: PlanState): C 
     topics: {
       ...context.topics,
       districtBounds: { ...context.topics.districtBounds, ...Object.fromEntries(added.map((d) => [d.slug, d.bounds])) },
-      queue: [...context.topics.queue, ...plan.queue.map(({ district, scenario, workingTitle }) => ({ district, scenario, workingTitle }))],
+      queue: [...context.topics.queue, ...plan.queue.map(({ district, scenario, workingTitle, keyword }) => ({ district, scenario, workingTitle, ...(keyword ? { keyword } : {}) }))],
     },
   };
 }

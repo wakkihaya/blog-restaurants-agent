@@ -78,12 +78,22 @@ export interface PromptInput {
   scenario: ScenarioLike;
   places: readonly PromptPlace[];
   researchNotes?: ReadonlyMap<string, readonly string[]>;
+  /** The real Google search this guide answers; title, description and one FAQ must use its wording. */
+  keyword?: string;
+}
+
+/** Title and snippet rules: lead with the search people make, show the count, stay within what Google displays. */
+export function searchRules(district: DistrictLike, scenario: ScenarioLike, count: number, keyword?: string): string {
+  const base = `- SEARCH: the title is what decides the click in Google. 60 characters or fewer, no year. Start with the number of places (${count}) and the situation, then the neighbourhood and city (e.g. "${count} Late-Night Spots in North Beach, San Francisco"). The description is a search snippet (<=155 chars): name the neighbourhood, the situation and one concrete reason these places fit.`;
+  if (!keyword) return base;
+  return `${base}
+- TARGET SEARCH: people type "${keyword}". The title must contain that search's words in natural order: fix grammar, write "nyc" as "NYC", and add the count and "${district.name}" after a colon (e.g. for "nyc restaurants romantic": "Romantic Restaurants in NYC: ${count} Picks in Greenwich Village"). The description must contain the search's words too, and the first FAQ question must be the search phrased as a question.`;
 }
 
 // Model call: returns the editorial fields. Falls back to plain templated copy without a key.
 // researchNotes (Map placeId -> string[]) are MCP agent-tools summaries: used as context
 // for the writer only, never persisted, and never a source for numbers/hours/prices.
-export function buildPrompt({ district, scenario, places, researchNotes = new Map() }: PromptInput): string {
+export function buildPrompt({ district, scenario, places, researchNotes = new Map(), keyword }: PromptInput): string {
   const facts = places.map(({ reviews, ...p }) => ({ ...p, reviewExcerpts: reviews.map((r) => r.text) }));
   const notes = places
     .map((p) => [p.id, researchNotes.get(p.googlePlaceId) ?? []] as const)
@@ -99,7 +109,7 @@ RULES
 - Plain, specific, warm. No clichés ("hidden gem", "elevate", "nestled", "seamless").
 - Answer-engine friendly: the quickAnswer must stand alone and name the top 3 places with one concrete reason each.
 
-- SEARCH: write the title the way people search: lead with the situation and the neighbourhood and city (e.g. "Late-Night Food in North Beach, San Francisco"), 60 characters or fewer, no year. The description is a search snippet: name the neighbourhood, the situation and what makes these places fit.
+${searchRules(district, scenario, places.length, keyword)}
 
 Return JSON only: {"title"(<=60 chars),"description"(<=155 chars),"quickAnswer"(2-3 sentences),"intro":[2 paragraphs],
 "places":{"<id>":{"whyItFits":[2 short paragraphs],"tip","bestFor"(<=5 words),"caption"(<=5 words)}},
@@ -112,7 +122,7 @@ ${notes || '(none)'}`;
 }
 
 export interface ProseInput {
-  topic: Pick<Topic, 'workingTitle'>;
+  topic: Pick<Topic, 'workingTitle' | 'keyword'>;
   district: DistrictLike;
   scenario: ScenarioLike;
   places: readonly DraftPlace[];
@@ -132,7 +142,7 @@ const isJsonFailure = (err: unknown): boolean => err instanceof SyntaxError || /
 // One retry on unparseable JSON; anything else fails the run loudly.
 export async function writeProse({ topic, district, scenario, places, researchNotes }: ProseInput, { llm }: { llm?: Llm | null } = {}): Promise<Prose> {
   if (!llm) return templateProse({ topic, district, scenario, places });
-  const prompt = buildPrompt({ district, scenario, places, researchNotes });
+  const prompt = buildPrompt({ district, scenario, places, researchNotes, keyword: topic.keyword });
   try {
     return asProse(extractJson(await llm.generate(prompt)));
   } catch (err) {
@@ -160,7 +170,7 @@ function templateProse({ topic, district, scenario, places }: ProseInput): Prose
 export type DraftStats = Omit<Methodology, 'summary' | 'walkRadius'>;
 
 export interface AssembleInput {
-  topic: Pick<Topic, 'workingTitle'>;
+  topic: Pick<Topic, 'workingTitle' | 'keyword'>;
   district: Pick<District, 'slug' | 'name'>;
   scenario: Pick<Scenario, 'slug' | 'label' | 'short'>;
   places: readonly DraftPlace[];
@@ -169,14 +179,30 @@ export interface AssembleInput {
   today: string;
 }
 
+const MAX_SLUG_WORDS = 10;
+
+/**
+ * URL slug. A guide aimed at a real search uses that search's words (plus the neighbourhood when the
+ * search is city-wide), so the URL, title and H1 all match what people type.
+ */
+export function articleSlug(topic: Pick<Topic, 'workingTitle' | 'keyword'>, district: Pick<District, 'name'>): string {
+  if (!topic.keyword) return slugify(topic.workingTitle).split('-').slice(0, 8).join('-');
+  const kw = slugify(topic.keyword).split('-');
+  const area = slugify(district.name).split('-');
+  const hasArea = kw.some((_, i) => area.every((w, j) => kw[i + j] === w));
+  if (hasArea) return kw.slice(0, MAX_SLUG_WORDS).join('-');
+  // Keep room for the neighbourhood so two districts never share a slug.
+  return [...kw.slice(0, Math.max(1, MAX_SLUG_WORDS - area.length)), ...area].join('-');
+}
+
 export function assembleArticle({ topic, district, scenario, places, prose, stats, today }: AssembleInput): DraftArticle {
   return {
-    slug: slugify(topic.workingTitle).split('-').slice(0, 8).join('-'),
+    slug: articleSlug(topic, district),
     dataSource: 'google-places',
     status: 'draft',
     title: prose.title,
     description: prose.description,
-    keywords: [],
+    keywords: topic.keyword ? [topic.keyword] : [],
     scenario: scenario.slug,
     district: district.slug,
     publishedAt: today,

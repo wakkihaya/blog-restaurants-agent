@@ -13,7 +13,8 @@ import { loadContext, nextTopic, generateDraft, liveClients, topicKey, type Clie
 import { blobEnvSeen, planDocFromEnv, storeFromEnv, triggerDeploy, type ArticleStore, type DeployResult, type JsonDoc, type StoredArticle } from './store.js';
 import { addScouted, markSkipped, openTopics, parsePlan, skippedKeys, withPlan, type PlanState } from './plan.js';
 import { scout, type ScoutResult } from './scout.js';
-import { loadKeywordBank, openKeywords, type KeywordBank } from './keywords.js';
+import { cityOf, loadKeywordBank, openKeywords, type KeywordBank } from './keywords.js';
+import { focusCities, inFocus } from './focus.js';
 import { createSearchLlm, type SearchLlm } from './llm.js';
 import { audienceFromEnv, type AudienceCity, type AudienceSource } from './audience.js';
 import { json, isAuthorized, safeError } from './http.js';
@@ -135,6 +136,7 @@ interface TopUp {
   plan: PlanState;
   result: ScoutResult | null;
   audience: Audience;
+  focus?: string[];
 }
 
 /** Scouts enough topics to reach the target; returns the updated plan and what the scout reported. */
@@ -145,9 +147,12 @@ async function topUp({ env, llm, places, audience: source, context, plan, done, 
   const audience = await readAudience(source, log);
   const queued = new Set(plan.queue.map(topicKey));
   const used = new Set(plan.queue.flatMap((t) => (t.keyword ? [t.keyword] : [])));
-  const keywords = openKeywords(bank ?? (await loadKeywordBank()), used, KEYWORDS_PER_SCOUT);
-  const result = await scout({ llm, places, taxonomy: context.taxonomy, doneKeys: new Set([...done, ...queued]), count, today, keywords, audience: audience.cities, log });
-  return { plan: addScouted(plan, result, today), result, audience };
+  const focus = focusCities(env, context.taxonomy, done);
+  const fullBank = bank ?? (await loadKeywordBank());
+  const focusBank = { ...fullBank, keywords: fullBank.keywords.filter((k) => inFocus(focus, cityOf(k.keyword) ?? '')) };
+  const keywords = openKeywords(focusBank, used, KEYWORDS_PER_SCOUT);
+  const result = await scout({ llm, places, taxonomy: context.taxonomy, doneKeys: new Set([...done, ...queued]), count, today, keywords, audience: audience.cities, focus, log });
+  return { plan: addScouted(plan, result, today), result, audience, focus };
 }
 
 const audienceSummary = ({ cities, error }: Audience) => ({
@@ -182,12 +187,12 @@ export function createPlanHandler({
       const loaded = await loadAll(store, planDoc);
       stage = 'scouting';
       const day = today();
-      const { plan, result, audience } = await topUp({ ...loaded, env, llm, places: makeClients(env).places, audience: makeAudience(env), today: day, log });
+      const { plan, result, audience, focus } = await topUp({ ...loaded, env, llm, places: makeClients(env).places, audience: makeAudience(env), today: day, log });
       if (!result) return json(200, { ok: true, status: 'idle', reason: 'enough topics are already queued' });
       stage = 'saving';
       await planDoc.write(plan);
       log(`plan: +${result.topics.length} topics, +${result.districts.length} neighbourhoods`);
-      return json(200, { ok: true, status: 'planned', ...scoutSummary(result), ...audienceSummary(audience) });
+      return json(200, { ok: true, status: 'planned', focus, ...scoutSummary(result), ...audienceSummary(audience) });
     } catch (err) {
       log(`failed while ${stage}: ${errorDetail(err)}`);
       return json(500, { ok: false, stage, error: safeError(err) });
