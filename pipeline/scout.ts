@@ -194,10 +194,12 @@ export const slugify = (s: string): string =>
   s.toLowerCase().replace(/[łøæœßđðþıħ]/g, (c) => TRANSLIT[c]).normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 
 const sameText = (a: string, b: string) => slugify(a) === slugify(b);
+/** "New York City" is "New York": both share a city page. */
+const sameCity = (a: string, b: string) => sameText(a, b) || citySlug({ city: a }) === citySlug({ city: b });
 
 /** Existing district for this proposal, or a free slug for a new one. */
 function placeDistrict(p: Proposal, districts: readonly District[]): { existing: District } | { slug: string } {
-  const existing = districts.find((d) => sameText(d.name, p.neighbourhood) && sameText(d.city, p.city));
+  const existing = districts.find((d) => sameText(d.name, p.neighbourhood) && sameCity(d.city, p.city));
   if (existing) return { existing };
   const base = slugify(p.neighbourhood);
   const taken = new Set(districts.map((d) => d.slug));

@@ -1,8 +1,9 @@
 // Listing pages: situation and neighbourhood hubs, cities index, city page.
 import type { BuiltArticle, City, District, Taxonomy } from '../types/content.js';
 import type { LunchCity } from '../lib/lunch.js';
-import { articlesInCity, lunchFor } from '../lib/places.js';
+import { articlesInCity, citySlug, lunchFor } from '../lib/places.js';
 import { LunchCard } from './lunch.js';
+import { districtSummary, districtTitle, searchPhrase } from '../lib/district.js';
 import { img, plural } from '../lib/util.js';
 import { ArticleCard, Breadcrumbs, EmptyState, Icon, SectionHead, ctxFor } from '../components/ui.js';
 
@@ -40,6 +41,49 @@ export function HubPage({ title, eyebrow, iconName, intro, articles, taxonomy, c
 }
 
 const guidesIn = (articles: BuiltArticle[], d: District) => articles.filter((a) => a.district === d.slug);
+
+/** Every place in one guide, linked to its write-up. */
+function GuidePlaces({ article, district, taxonomy }: { article: BuiltArticle; district: District; taxonomy: Taxonomy }) {
+  const phrase = searchPhrase(taxonomy, article.scenario);
+  const path = `/guides/${article.slug}/`;
+  return (
+    <section aria-labelledby={`${article.slug}-h`}>
+      <h2 id={`${article.slug}-h`}>{phrase.charAt(0).toUpperCase() + phrase.slice(1)} in {district.name}</h2>
+      <ul>{article.places.map((p) => (
+        <li key={p.id}><a href={`${path}#${p.id}`}>{p.name}</a>: {p.category}, {p.rating.toFixed(1)} on Google. Best for: {p.bestFor}.</li>
+      ))}</ul>
+      <p><a href={path}>{article.title}</a></p>
+    </section>
+  );
+}
+
+interface DistrictPageProps { district: District; articles: BuiltArticle[]; allArticles: BuiltArticle[]; taxonomy: Taxonomy; crumbs: { name: string; path: string }[] }
+
+/** A neighbourhood: what the guides cover, every place in them, then other neighbourhoods in the city. */
+export function DistrictPage({ district, articles, allArticles, taxonomy, crumbs }: DistrictPageProps) {
+  const summary = districtSummary(district, articles, taxonomy);
+  const nearby = taxonomy.districts.filter((d) => citySlug(d) === citySlug(district) && d.slug !== district.slug && guidesIn(allArticles, d).length > 0);
+  return (
+    <>
+      <Breadcrumbs items={crumbs} />
+      <header class="hub-hero wrap">
+        <Icon name="pin" />
+        <span class="eyebrow hub-hero__eyebrow">{district.city}, {district.country}</span>
+        <h1>{districtTitle(district)}</h1>
+        <p class="hub-hero__lede">{district.blurb}</p>
+        {summary && <p>{summary}</p>}
+      </header>
+      <Cards articles={articles} taxonomy={taxonomy} what={district.name} />
+      {articles.length > 0 && <div class="wrap section-pad district-places">{articles.map((a) => <GuidePlaces key={a.slug} article={a} district={district} taxonomy={taxonomy} />)}</div>}
+      {nearby.length > 0 && (
+        <nav class="wrap section-pad" aria-labelledby="nearby-h">
+          <h2 id="nearby-h">More neighbourhoods in {district.city}</h2>
+          <div class="chips">{nearby.map((d) => <a key={d.slug} class="chip" href={`/district/${d.slug}/`}>{d.name}</a>)}</div>
+        </nav>
+      )}
+    </>
+  );
+}
 
 function DistrictTile({ district, guides }: { district: District; guides: BuiltArticle[] }) {
   return (

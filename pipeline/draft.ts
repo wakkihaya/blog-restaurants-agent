@@ -15,7 +15,7 @@ const ATTRS: ReadonlyArray<readonly [string, string]> = [
 ];
 
 type DistrictLike = Pick<District, 'name' | 'city'>;
-type ScenarioLike = Pick<Scenario, 'label'>;
+type ScenarioLike = Pick<Scenario, 'label' | 'search'>;
 
 const slugify = (s: string): string => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 export const priceSymbol = (level: string | undefined, currency = '$'): string => currency.repeat((level && PRICE[level]) || 2);
@@ -85,7 +85,9 @@ export interface PromptInput {
 /** Title and snippet rules: lead with the search people make, show the count, stay within what Google displays. */
 export function searchRules(district: DistrictLike, scenario: ScenarioLike, count: number, keyword?: string): string {
   const base = `- SEARCH: the title is what decides the click in Google. 60 characters or fewer, no year. Start with the number of places (${count}) and the situation, then the neighbourhood and city (e.g. "${count} Late-Night Spots in North Beach, San Francisco"). The description is a search snippet (<=155 chars): name the neighbourhood, the situation and one concrete reason these places fit.`;
-  if (!keyword) return base;
+  if (!keyword) {
+    return scenario.search ? `${base} People search for "${scenario.search}": use those words in the title and description, not "${scenario.label}" (keep them true: if the places are not all cafes, say "spots").` : base;
+  }
   return `${base}
 - TARGET SEARCH: people type "${keyword}". The title must contain that search's words in natural order: fix grammar, write "nyc" as "NYC", and add the count and "${district.name}" after a colon (e.g. for "nyc restaurants romantic": "Romantic Restaurants in NYC: ${count} Picks in Greenwich Village"). The description must contain the search's words too, and the first FAQ question must be the search phrased as a question.`;
 }

@@ -11,6 +11,8 @@
   },
   "redirects": [
     { "source": "/((?!api/).*)", "has": [{ "type": "host", "value": "blog-restaurants-agent-six.vercel.app" }], "destination": "https://localeatery.food/$1", "permanent": true },
+    { "source": "/city/new-york-city", "destination": "/city/new-york/", "permanent": true },
+    { "source": "/city/new-york-city/", "destination": "/city/new-york/", "permanent": true },
     { "source": "/about", "destination": "/", "permanent": true },
     { "source": "/about/", "destination": "/", "permanent": true }
   ],

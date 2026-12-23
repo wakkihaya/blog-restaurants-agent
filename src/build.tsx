@@ -11,13 +11,14 @@ import { Layout, type PageMeta } from './components/layout.js';
 import { HomePage } from './pages/home.js';
 import { ArticlePage } from './pages/article.js';
 import { GuidesPage } from './pages/guides.js';
-import { CitiesIndex, CityPage, HubPage } from './pages/hubs.js';
+import { CitiesIndex, CityPage, DistrictPage, HubPage } from './pages/hubs.js';
 import { LunchCityPage, lunchCrumbs } from './pages/lunch.js';
-import { lunchPath, lunchTitle, validLunchCities, type LunchCity } from './lib/lunch.js';
+import { lunchPath, lunchTitle, validLunchCities, withLunchTitles, type LunchCity } from './lib/lunch.js';
 import { loadLunchBlobs } from '../pipeline/lunch-store.js';
 import { articlesInCity, citiesWithLunch, lunchFor, searchIndex } from './lib/places.js';
 import { articleLd, collectionLd, linkListLd, websiteLd } from './lib/schema.js';
 import { cityCrumbs, districtCrumbs, guideTitle, hubDescription, parseTitleOverrides, scenarioCrumbs } from './lib/seo.js';
+import { districtDescription, districtTitle } from './lib/district.js';
 import { ctxFor } from './components/ui.js';
 import { photoSigner } from '../pipeline/photo.js';
 import { cardSigner, type CardSigner } from '../pipeline/og.js';
@@ -75,11 +76,11 @@ async function emitHubs(ctx: Ctx): Promise<void> {
   for (const d of taxonomy.districts) {
     const path = `/district/${d.slug}/`;
     const list = articles.filter((a) => a.district === d.slug);
-    const title = `${d.name}, ${d.city}: situational food guides`;
+    const title = districtTitle(d);
     const crumbs = districtCrumbs(d);
-    const description = hubDescription(d.blurb, list.map((a) => ctxFor(a, taxonomy).scenario.short.toLowerCase()), 'Situations covered:');
+    const description = districtDescription(d, list);
     await emit(ctx, { path, title, description, image: shareImage(ctx, { title: `Where to eat in ${d.name}`, eyebrow: `${d.name} · ${d.city}` }, list[0]), noindex: !list.length, jsonLd: collectionLd(site, { name: title, description, path, articles: list, crumbs }) },
-      <HubPage title={title} eyebrow={`${d.city}, ${d.country}`} iconName="pin" intro={d.blurb} articles={list} taxonomy={taxonomy} crumbs={crumbs} />, newest(list, latest));
+      <DistrictPage district={d} articles={list} allArticles={articles} taxonomy={taxonomy} crumbs={crumbs} />, newest(list, latest));
   }
   for (const c of citiesWithLunch(taxonomy, ctx.lunch)) {
     const path = `/city/${c.slug}/`;
@@ -105,8 +106,8 @@ async function emitLunch(ctx: Ctx): Promise<void> {
       ? c.spots.map((sp) => ({ name: sp.name, url: sp.mapsUri ?? `${site.url}${path}#${sp.id}` }))
       : c.videos.map((v) => ({ name: v.spot ?? `@${v.author}`, url: v.url }));
     await emit(ctx, {
-      path, title: lunchTitle(c), description: c.description, ogType: 'article', published: c.fetchedAt, modified,
-      image: ctx.cards ? ctx.cards.src({ title: lunchTitle(c), eyebrow: `${c.city} · ${c.country}`, chip: 'Lunch', place: hero?.googlePlaceId, photoName: hero?.photoName }) : undefined,
+      path, title: c.seoTitle ?? lunchTitle(c), description: c.description, ogType: 'article', published: c.fetchedAt, modified,
+      image: ctx.cards ? ctx.cards.src({ title: c.seoTitle ?? lunchTitle(c), eyebrow: `${c.city} · ${c.country}`, chip: 'Lunch', place: hero?.googlePlaceId, photoName: hero?.photoName }) : undefined,
       jsonLd: linkListLd(site, { name: lunchTitle(c), description: c.description, path, crumbs: lunchCrumbs(c), links }),
     }, <LunchCityPage city={c} cities={lunch} />, modified);
   }
@@ -177,7 +178,7 @@ export async function build({ outDir = join(ROOT, 'dist'), blob }: { outDir?: st
   const done = new Set(articles.map(topicKey));
   const upcoming = queue.filter((t) => !done.has(topicKey(t))).slice(0, 3);
   const signer = photoSigner(secret);
-  const lunch = withSpotPhotos(await lunchCities(blob), signer);
+  const lunch = withSpotPhotos(withLunchTitles(await lunchCities(blob), titles), signer);
   const ctx: Ctx = { site, taxonomy, articles, lunch, outDir, pages: [], latest: newest(articles, new Date().toISOString().slice(0, 10)), cards: cardSigner(secret) };
 
   await rm(outDir, { recursive: true, force: true });
