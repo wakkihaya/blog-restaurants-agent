@@ -2,8 +2,13 @@
 import type { BuiltArticle, City, District, SiteConfig, Taxonomy } from '../types/content.js';
 import type { LunchCity } from './lunch.js';
 
-export const citySlug = (district: Pick<District, 'city'>): string =>
-  district.city.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+/** Other names for a city, so it keeps one page (its old URL redirects in vercel.json). */
+const CITY_ALIASES: Readonly<Record<string, string>> = { 'new-york-city': 'new-york' };
+
+export function citySlug(district: Pick<District, 'city'>): string {
+  const slug = district.city.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return CITY_ALIASES[slug] ?? slug;
+}
 
 export function citiesFrom(taxonomy: Taxonomy): City[] {
   const order: string[] = [];

@@ -2,6 +2,7 @@
   "scenarios": [
     {
       "slug": "rainy-day",
+      "search": "rainy-day cafes",
       "label": "When it's raining",
       "short": "Rainy day",
       "icon": "rain",
@@ -9,6 +10,7 @@
     },
     {
       "slug": "with-dogs",
+      "search": "dog-friendly spots",
       "label": "With your dog",
       "short": "Dog-friendly",
       "icon": "paw",
@@ -16,6 +18,7 @@
     },
     {
       "slug": "solo-dining",
+      "search": "solo dining",
       "label": "Eating alone",
       "short": "Solo dining",
       "icon": "user",
@@ -23,6 +26,7 @@
     },
     {
       "slug": "late-night",
+      "search": "late-night food",
       "label": "After 10pm",
       "short": "Late night",
       "icon": "moon",
@@ -30,6 +34,7 @@
     },
     {
       "slug": "laptop-friendly",
+      "search": "laptop-friendly cafes",
       "label": "Working remotely",
       "short": "Laptop-friendly",
       "icon": "laptop",
@@ -37,6 +42,7 @@
     },
     {
       "slug": "first-date",
+      "search": "first date spots",
       "label": "First date",
       "short": "First date",
       "icon": "heart",

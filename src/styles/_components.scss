@@ -12,6 +12,7 @@
 .district__meta { color: var(--tape); }
 .empty p { margin-inline: auto; }
 .step p { margin: 0.6rem 0 0; }
+.district-places { display: grid; gap: var(--space-lg); h2 { font-size: 1.5rem; } li { margin-bottom: 0.5rem; } }
 .city-groups { display: grid; gap: var(--space-lg); }
 
 .footer-brand { font-size: 2rem; color: var(--tape); margin: 0; }

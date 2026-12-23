@@ -66,6 +66,8 @@ export interface LunchCity {
   faq?: Faq[];
   closing?: { heading: string; body: string[] };
   updatedAt?: string;
+  /** Search title from content/seo-titles.json, set at build time only. */
+  seoTitle?: string;
 }
 
 /** Only real #lunchinmycity videos are used, so a city may have just one. */
@@ -74,6 +76,12 @@ export const MIN_VIDEOS = 1;
 export const lunchTitle = (c: Pick<LunchCity, 'city' | 'angle'>): string => `Lunch in my city | ${c.city}${c.angle ? `: ${c.angle}` : ''}`;
 /** A lunch post is a guide like any other, filed under its city. */
 export const lunchPath = (c: Pick<LunchCity, 'slug'>): string => `/guides/lunch-in-my-city-${c.slug}/`;
+/** Adds hand-written search titles, keyed by page slug ("lunch-in-my-city-dallas"). The H1 keeps the trend's name. */
+export const withLunchTitles = (cities: readonly LunchCity[], titles: Readonly<Record<string, string>>): LunchCity[] =>
+  cities.map((c) => {
+    const seoTitle = titles[`lunch-in-my-city-${c.slug}`];
+    return seoTitle ? { ...c, seoTitle } : c;
+  });
 /** TikTok's embed player for one video (no autoplay, no related videos). */
 export const embedUrl = (v: Pick<LunchVideo, 'id'>): string => `https://www.tiktok.com/player/v1/${v.id}?rel=0&description=1&music_info=0`;
 

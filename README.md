@@ -204,7 +204,9 @@ Reads the live site's `search-index.json` and writes one row per featured place:
 - Quick-answer box at the top of every guide; question-phrased H2s; FAQ; comparison table.
 - JSON-LD per page, canonical, OG, `article:modified_time`, visible "Updated" date.
 - Guide titles lead with the number of places; the `<title>` adds the year of the last check when it fits ("… (2026)").
-- `content/seo-titles.json` overrides the `<title>` and share card of a published guide by slug, for guides whose slug targets a search their title doesn't say. The H1 is unchanged.
+- `content/seo-titles.json` overrides the `<title>` and share card of a published guide by slug, for guides whose slug targets a search their title doesn't say. The H1 is unchanged. Lunch pages use their page slug (`lunch-in-my-city-dallas`).
+- Each situation in `content/taxonomy.json` has a `search` phrase ("laptop-friendly cafes"); new guide titles and neighbourhood pages use it instead of the label.
+- Neighbourhood pages (`src/lib/district.ts`) are titled "Where to Eat in …" and list every place in that neighbourhood's guides.
 - `sitemap.xml`, `robots.txt` (AI crawlers allowed), `llms.txt` + `llms-full.txt`, `rss.xml`.
 - Hub pages per situation and per district for internal linking.
 

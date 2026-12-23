@@ -37,7 +37,7 @@ export function metaDescription(text: string, max = DESCRIPTION_MAX): string {
   return `${(lastSpace > max / 2 ? cut.slice(0, lastSpace) : cut).replace(/[\s,;:.–—-]+$/, '')}…`;
 }
 
-const joinList = (items: readonly string[]): string =>
+export const joinList = (items: readonly string[]): string =>
   items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 
 /** Hub blurb plus what the hub actually covers ("Situations covered: late night and first date."). */

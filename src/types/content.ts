@@ -4,6 +4,8 @@ export interface Scenario {
   slug: string;
   label: string;
   short: string;
+  /** How people type this situation into Google ("laptop-friendly cafes"). */
+  search?: string;
   icon: string;
   blurb: string;
 }
