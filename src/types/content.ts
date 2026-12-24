@@ -101,6 +101,8 @@ export interface Article {
   keywords?: string[];
   scenario: string;
   district: string;
+  /** Set on guides for a dated occasion, e.g. "christmas". */
+  occasion?: string;
   publishedAt: string;
   updatedAt: string;
   author?: string;
@@ -154,6 +156,11 @@ export interface Topic {
   workingTitle: string;
   /** The real Google search this guide answers (from content/keywords.json); drives slug and title. */
   keyword?: string;
+  /** Dated occasion this guide is for (slug from pipeline/occasions.ts) and its day, YYYY-MM-DD. */
+  occasion?: string;
+  occasionDate?: string;
 }
 
-export const topicKey = (t: { district: string; scenario: string }): string => `${t.district}:${t.scenario}`;
+/** An occasion guide is a different topic from the year-round guide for the same pair. */
+export const topicKey = (t: { district: string; scenario: string; occasion?: string }): string =>
+  `${t.district}:${t.scenario}${t.occasion ? `:${t.occasion}` : ''}`;

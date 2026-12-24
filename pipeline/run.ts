@@ -21,8 +21,9 @@ import { topicKey, type Taxonomy, type Topic } from '../src/types/content.js';
 import { validateArticle } from '../src/lib/validate.js';
 import { createPlacesClient } from './places-client.js';
 import { createMcpClient } from './mcp-client.js';
-import { discover, type CandidateMap } from './discover.js';
+import { discover, fillQuery, type CandidateMap } from './discover.js';
 import { rankPlaces } from './score.js';
+import { findOccasion } from './occasions.js';
 import { toArticlePlace, writeProse, assembleArticle, type DraftStats } from './draft.js';
 import { createLlm } from './llm.js';
 import {
@@ -84,20 +85,23 @@ type Entry = DetailEntry & { discovery: Candidate };
 export const DETAILS_BATCH = 8;
 export const MAX_DETAILS = 24;
 
-/** Candidates most likely to make the guide first: found by more searches, then with Maps notes. Stable otherwise. */
-export const byPromise = (candidates: CandidateMap): Candidate[] =>
+/**
+ * Candidates most likely to make the guide first: found by the lead search (an occasion's own), then by more
+ * searches, then with Maps notes. Stable otherwise.
+ */
+export const byPromise = (candidates: CandidateMap, lead = ''): Candidate[] =>
   [...candidates.values()]
     .map((c, i) => ({ c, i }))
-    .sort((a, b) => b.c.foundBy.length - a.c.foundBy.length || b.c.notes.length - a.c.notes.length || a.i - b.i)
+    .sort((a, b) => Number(b.c.foundBy.includes(lead)) - Number(a.c.foundBy.includes(lead)) || b.c.foundBy.length - a.c.foundBy.length || b.c.notes.length - a.c.notes.length || a.i - b.i)
     .map(({ c }) => c);
 
 export interface DetailsResult { entries: Entry[]; ranked: RankedEntry<Entry>[]; fetched: number }
 
 /** Fetches details batch by batch until `want` places pass the checks or MAX_DETAILS is reached. */
 export async function fetchUntilEnough(
-  places: PlacesClient, candidates: CandidateMap, rank: (entries: readonly Entry[]) => RankedEntry<Entry>[], want: number, log: Log,
+  places: PlacesClient, candidates: CandidateMap, rank: (entries: readonly Entry[]) => RankedEntry<Entry>[], want: number, log: Log, lead?: string,
 ): Promise<DetailsResult> {
-  const queue = byPromise(candidates).slice(0, MAX_DETAILS);
+  const queue = byPromise(candidates, lead).slice(0, MAX_DETAILS);
   let entries: Entry[] = [];
   let ranked: RankedEntry<Entry>[] = [];
   let fetched = 0;
@@ -156,10 +160,13 @@ function resolveTopic(context: PipelineContext, topic: Topic) {
   const { topics, taxonomy } = context;
   const district = taxonomy.districts.find((d) => d.slug === topic.district);
   const scenario = taxonomy.scenarios.find((s) => s.slug === topic.scenario);
-  const signals: ScenarioSignals | undefined = topics.scenarioSignals[topic.scenario];
+  const base: ScenarioSignals | undefined = topics.scenarioSignals[topic.scenario];
   const bounds = topics.districtBounds[topic.district];
-  if (!district || !scenario || !signals || !bounds) throw new Error(`topic ${topicKey(topic)} is missing taxonomy, signals or bounds`);
-  return { district, scenario, signals, bounds };
+  if (!district || !scenario || !base || !bounds) throw new Error(`topic ${topicKey(topic)} is missing taxonomy, signals or bounds`);
+  const occasion = findOccasion(topic.occasion);
+  const lead = occasion && fillQuery(occasion.query, district);
+  const signals: ScenarioSignals = lead ? { ...base, mcpQueries: [lead, ...(base.mcpQueries ?? [])], queries: [lead, ...base.queries] } : base;
+  return { district, scenario, signals, bounds, lead };
 }
 
 function buildStats(candidates: CandidateMap, entries: readonly Entry[], signals: ScenarioSignals, usedMcp: boolean): DraftStats {
@@ -187,7 +194,7 @@ export interface GenerateDraftOptions {
 
 // Pure-ish core: no filesystem writes. Returns { topic, article } or null when there is nothing to do.
 export async function generateDraft({ clients, env = {}, topic, context, today = new Date().toISOString().slice(0, 10), log = defaultLog }: GenerateDraftOptions): Promise<DraftResult | null> {
-  const { district, scenario, signals, bounds } = resolveTopic(context, topic);
+  const { district, scenario, signals, bounds, lead } = resolveTopic(context, topic);
   log(`topic: ${topic.workingTitle}`);
 
   const { places, mcp } = clients;
@@ -195,7 +202,7 @@ export async function generateDraft({ clients, env = {}, topic, context, today =
   const candidates = await discover({ mcp, places, signals, district, bounds, languageCode: 'en', pro: env.MAPS_TOOLS_PRO === '1', log });
 
   // 2. Facts from Place Details, 3. verify + rank.
-  const { entries, ranked } = await fetchUntilEnough(places, candidates, (e) => rankPlaces(e, signals, THRESHOLDS), THRESHOLDS.limit, log);
+  const { entries, ranked } = await fetchUntilEnough(places, candidates, (e) => rankPlaces(e, signals, THRESHOLDS), THRESHOLDS.limit, log, lead);
   ranked.forEach((r) => log(`  ${r.score}  ${r.place.displayName?.text}  (${r.reasons.join('; ')})`));
   if (ranked.length < 3) { log(`only ${ranked.length} places passed checks — skipping topic`); return null; }
 

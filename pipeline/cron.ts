@@ -11,10 +11,11 @@
 // A topic that yields too few places is recorded as skipped, so it never blocks the queue.
 import { loadContext, nextTopic, generateDraft, liveClients, topicKey, type Clients, type DraftResult, type PipelineContext } from './run.js';
 import { blobEnvSeen, planDocFromEnv, storeFromEnv, triggerDeploy, type ArticleStore, type DeployResult, type JsonDoc, type StoredArticle } from './store.js';
-import { addScouted, markSkipped, openTopics, parsePlan, skippedKeys, withPlan, type PlanState } from './plan.js';
+import { addScouted, markSkipped, openTopics, parsePlan, skippedKeys, withoutPast, withPlan, type PlanState } from './plan.js';
 import { scout, type ScoutResult } from './scout.js';
 import { cityOf, loadKeywordBank, openKeywords, type KeywordBank } from './keywords.js';
 import { focusCities, inFocus } from './focus.js';
+import { openOccasions } from './occasions.js';
 import { createSearchLlm, type SearchLlm } from './llm.js';
 import { audienceFromEnv, type AudienceCity, type AudienceSource } from './audience.js';
 import { json, isAuthorized, safeError } from './http.js';
@@ -94,9 +95,9 @@ interface Loaded {
   done: Set<string>;
 }
 
-async function loadAll(store: ArticleStore, planDoc: JsonDoc): Promise<Loaded> {
+async function loadAll(store: ArticleStore, planDoc: JsonDoc, today: string): Promise<Loaded> {
   const [base, pending, published, rawPlan] = await Promise.all([loadContext(), store.load('pending'), store.load('published'), planDoc.read()]);
-  const plan = parsePlan(rawPlan);
+  const plan = withoutPast(parsePlan(rawPlan), today);
   const done = new Set([...pending, ...published].map((a: StoredArticle) => topicKey(a)));
   return { context: withPlan(base, plan), plan, done: new Set([...done, ...skippedKeys(plan)]) };
 }
@@ -151,7 +152,8 @@ async function topUp({ env, llm, places, audience: source, context, plan, done, 
   const fullBank = bank ?? (await loadKeywordBank());
   const focusBank = { ...fullBank, keywords: fullBank.keywords.filter((k) => inFocus(focus, cityOf(k.keyword) ?? '')) };
   const keywords = openKeywords(focusBank, used, KEYWORDS_PER_SCOUT);
-  const result = await scout({ llm, places, taxonomy: context.taxonomy, doneKeys: new Set([...done, ...queued]), count, today, keywords, audience: audience.cities, focus, log });
+  const occasions = openOccasions(today, plan.queue);
+  const result = await scout({ llm, places, taxonomy: context.taxonomy, doneKeys: new Set([...done, ...queued]), count, today, keywords, audience: audience.cities, focus, occasions, log });
   return { plan: addScouted(plan, result, today), result, audience, focus };
 }
 
@@ -161,7 +163,7 @@ const audienceSummary = ({ cities, error }: Audience) => ({
 });
 
 const scoutSummary = (r: ScoutResult) => ({
-  added: r.topics.map((t) => ({ topic: topicKey(t), workingTitle: t.workingTitle, why: t.why, ...(t.keyword ? { keyword: t.keyword } : {}) })),
+  added: r.topics.map((t) => ({ topic: topicKey(t), workingTitle: t.workingTitle, why: t.why, ...(t.keyword ? { keyword: t.keyword } : {}), ...(t.occasion ? { occasion: t.occasion } : {}) })),
   newDistricts: r.districts.map((d) => `${d.name}, ${d.city}`),
   rejected: r.rejected,
   model: r.model,
@@ -184,9 +186,9 @@ export function createPlanHandler({
       const store = makeStore(env);
       const planDoc = makePlanDoc(env);
       stage = 'loading';
-      const loaded = await loadAll(store, planDoc);
-      stage = 'scouting';
       const day = today();
+      const loaded = await loadAll(store, planDoc, day);
+      stage = 'scouting';
       const { plan, result, audience, focus } = await topUp({ ...loaded, env, llm, places: makeClients(env).places, audience: makeAudience(env), today: day, log });
       if (!result) return json(200, { ok: true, status: 'idle', reason: 'enough topics are already queued' });
       stage = 'saving';
@@ -215,7 +217,7 @@ export function createCronHandler({
       const clients = makeClients(env);
       const day = today();
       stage = 'loading articles';
-      const loaded = await loadAll(store, planDoc);
+      const loaded = await loadAll(store, planDoc, day);
       let { plan } = loaded;
 
       const skipped: { topic: string; reason: string }[] = [];

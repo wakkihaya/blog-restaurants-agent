@@ -19,6 +19,7 @@ export interface StoredArticle {
   slug: string;
   district: string;
   scenario: string;
+  occasion?: string;
   title?: string;
   status?: string;
   publishedAt?: string;

@@ -45,10 +45,12 @@ const guidesIn = (articles: BuiltArticle[], d: District) => articles.filter((a) 
 /** Every place in one guide, linked to its write-up. */
 function GuidePlaces({ article, district, taxonomy }: { article: BuiltArticle; district: District; taxonomy: Taxonomy }) {
   const phrase = searchPhrase(taxonomy, article.scenario);
+  // An occasion guide shares its situation with the year-round one, so its own title tells them apart.
+  const heading = article.occasion ? article.title : `${phrase.charAt(0).toUpperCase() + phrase.slice(1)} in ${district.name}`;
   const path = `/guides/${article.slug}/`;
   return (
     <section aria-labelledby={`${article.slug}-h`}>
-      <h2 id={`${article.slug}-h`}>{phrase.charAt(0).toUpperCase() + phrase.slice(1)} in {district.name}</h2>
+      <h2 id={`${article.slug}-h`}>{heading}</h2>
       <ul>{article.places.map((p) => (
         <li key={p.id}><a href={`${path}#${p.id}`}>{p.name}</a>: {p.category}, {p.rating.toFixed(1)} on Google. Best for: {p.bestFor}.</li>
       ))}</ul>

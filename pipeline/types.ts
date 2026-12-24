@@ -225,6 +225,7 @@ export interface DraftArticle {
   keywords: string[];
   scenario: string;
   district: string;
+  occasion?: string;
   publishedAt: string;
   updatedAt: string;
   author: string;
