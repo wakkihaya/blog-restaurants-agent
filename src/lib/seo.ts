@@ -15,8 +15,12 @@ export function pageTitle(site: SiteConfig, path: string, title: string): string
   return branded.length <= TITLE_MAX ? branded : title;
 }
 
-/** A guide's <title>: the year it was last checked, when that still fits ("… (2026)"). */
-export function guideTitle(title: string, updatedAt: string): string {
+/**
+ * A guide's <title>: the year it was last checked, when that still fits ("… (2026)"). Occasion guides get
+ * no year: a Valentine's Day guide written in December would carry the wrong one.
+ */
+export function guideTitle(title: string, updatedAt: string, occasion?: string): string {
+  if (occasion) return title;
   const year = updatedAt.slice(0, 4);
   const dated = `${title} (${year})`;
   return /^\d{4}$/.test(year) && !title.includes(year) && dated.length <= TITLE_MAX ? dated : title;

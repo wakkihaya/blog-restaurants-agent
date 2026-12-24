@@ -2,6 +2,7 @@
 // Facts come from Google Maps only; the language model writes prose around them.
 import type { District, Methodology, Scenario, Topic } from '../src/types/content.js';
 import { extractJson } from './llm.js';
+import { findOccasion } from './occasions.js';
 import {
   errorMessage, isRecord,
   type DraftArticle, type DraftPlace, type Llm, type PlaceDetails, type Prose, type ProsePlace, type RankedEntry,
@@ -80,6 +81,8 @@ export interface PromptInput {
   researchNotes?: ReadonlyMap<string, readonly string[]>;
   /** The real Google search this guide answers; title, description and one FAQ must use its wording. */
   keyword?: string;
+  /** Slug of the dated occasion this guide is for. */
+  occasion?: string;
 }
 
 /** Title and snippet rules: lead with the search people make, show the count, stay within what Google displays. */
@@ -92,10 +95,19 @@ export function searchRules(district: DistrictLike, scenario: ScenarioLike, coun
 - TARGET SEARCH: people type "${keyword}". The title must contain that search's words in natural order: fix grammar, write "nyc" as "NYC", and add the count and "${district.name}" after a colon (e.g. for "nyc restaurants romantic": "Romantic Restaurants in NYC: ${count} Picks in Greenwich Village"). The description must contain the search's words too, and the first FAQ question must be the search phrased as a question.`;
 }
 
+/** Extra rules for a dated occasion: name it, and claim nothing about that day the facts do not show. */
+function occasionRules(slug: string | undefined): string {
+  const occasion = findOccasion(slug);
+  if (!occasion) return '';
+  return `- OCCASION: this guide is for ${occasion.name}. Name ${occasion.name} in the title (drop the city if it gets too long), the description, the quickAnswer and the first FAQ, and choose what to stress with it in mind. Never write a year.
+- FACTS hold normal weekly hours only: never say or imply a place is open, closed, decorated or serving a special menu on ${occasion.name}. Tell readers once to confirm holiday hours and book with the place directly.
+`;
+}
+
 // Model call: returns the editorial fields. Falls back to plain templated copy without a key.
 // researchNotes (Map placeId -> string[]) are MCP agent-tools summaries: used as context
 // for the writer only, never persisted, and never a source for numbers/hours/prices.
-export function buildPrompt({ district, scenario, places, researchNotes = new Map(), keyword }: PromptInput): string {
+export function buildPrompt({ district, scenario, places, researchNotes = new Map(), keyword, occasion }: PromptInput): string {
   const facts = places.map(({ reviews, ...p }) => ({ ...p, reviewExcerpts: reviews.map((r) => r.text) }));
   const notes = places
     .map((p) => [p.id, researchNotes.get(p.googlePlaceId) ?? []] as const)
@@ -112,7 +124,7 @@ RULES
 - Answer-engine friendly: the quickAnswer must stand alone and name the top 3 places with one concrete reason each.
 
 ${searchRules(district, scenario, places.length, keyword)}
-
+${occasionRules(occasion)}
 Return JSON only: {"title"(<=60 chars),"description"(<=155 chars),"quickAnswer"(2-3 sentences),"intro":[2 paragraphs],
 "places":{"<id>":{"whyItFits":[2 short paragraphs],"tip","bestFor"(<=5 words),"caption"(<=5 words)}},
 "faq":[4 {"q","a"} phrased the way people search],"closing":{"heading","body":[2 paragraphs]}}
@@ -124,7 +136,7 @@ ${notes || '(none)'}`;
 }
 
 export interface ProseInput {
-  topic: Pick<Topic, 'workingTitle' | 'keyword'>;
+  topic: Pick<Topic, 'workingTitle' | 'keyword' | 'occasion'>;
   district: DistrictLike;
   scenario: ScenarioLike;
   places: readonly DraftPlace[];
@@ -144,7 +156,7 @@ const isJsonFailure = (err: unknown): boolean => err instanceof SyntaxError || /
 // One retry on unparseable JSON; anything else fails the run loudly.
 export async function writeProse({ topic, district, scenario, places, researchNotes }: ProseInput, { llm }: { llm?: Llm | null } = {}): Promise<Prose> {
   if (!llm) return templateProse({ topic, district, scenario, places });
-  const prompt = buildPrompt({ district, scenario, places, researchNotes, keyword: topic.keyword });
+  const prompt = buildPrompt({ district, scenario, places, researchNotes, keyword: topic.keyword, occasion: topic.occasion });
   try {
     return asProse(extractJson(await llm.generate(prompt)));
   } catch (err) {
@@ -172,7 +184,7 @@ function templateProse({ topic, district, scenario, places }: ProseInput): Prose
 export type DraftStats = Omit<Methodology, 'summary' | 'walkRadius'>;
 
 export interface AssembleInput {
-  topic: Pick<Topic, 'workingTitle' | 'keyword'>;
+  topic: Pick<Topic, 'workingTitle' | 'keyword' | 'occasion'>;
   district: Pick<District, 'slug' | 'name'>;
   scenario: Pick<Scenario, 'slug' | 'label' | 'short'>;
   places: readonly DraftPlace[];
@@ -185,9 +197,14 @@ const MAX_SLUG_WORDS = 10;
 
 /**
  * URL slug. A guide aimed at a real search uses that search's words (plus the neighbourhood when the
- * search is city-wide), so the URL, title and H1 all match what people type.
+ * search is city-wide), so the URL, title and H1 all match what people type. An occasion guide is named by
+ * occasion, situation and neighbourhood, so it can never overwrite the year-round guide.
  */
-export function articleSlug(topic: Pick<Topic, 'workingTitle' | 'keyword'>, district: Pick<District, 'name'>): string {
+export function articleSlug(
+  topic: Pick<Topic, 'workingTitle' | 'keyword'> & Partial<Pick<Topic, 'scenario' | 'occasion'>>,
+  district: Pick<District, 'name'> & Partial<Pick<District, 'slug'>>,
+): string {
+  if (topic.occasion) return [topic.occasion, topic.scenario, district.slug ?? slugify(district.name)].filter(Boolean).join('-');
   if (!topic.keyword) return slugify(topic.workingTitle).split('-').slice(0, 8).join('-');
   const kw = slugify(topic.keyword).split('-');
   const area = slugify(district.name).split('-');
@@ -199,7 +216,7 @@ export function articleSlug(topic: Pick<Topic, 'workingTitle' | 'keyword'>, dist
 
 export function assembleArticle({ topic, district, scenario, places, prose, stats, today }: AssembleInput): DraftArticle {
   return {
-    slug: articleSlug(topic, district),
+    slug: articleSlug({ ...topic, scenario: scenario.slug }, district),
     dataSource: 'google-places',
     status: 'draft',
     title: prose.title,
@@ -207,6 +224,7 @@ export function assembleArticle({ topic, district, scenario, places, prose, stat
     keywords: topic.keyword ? [topic.keyword] : [],
     scenario: scenario.slug,
     district: district.slug,
+    ...(topic.occasion ? { occasion: topic.occasion } : {}),
     publishedAt: today,
     updatedAt: today,
     author: 'Local Eatery Desk',

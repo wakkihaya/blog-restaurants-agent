@@ -56,7 +56,7 @@ async function emitGuides(ctx: Ctx): Promise<void> {
     const path = `/guides/${a.slug}/`;
     const { district, scenario } = ctxFor(a, taxonomy);
     await emit(ctx, {
-      path, title: guideTitle(a.seoTitle || a.title, a.updatedAt), description: a.description, ogType: 'article', image: shareImage(ctx, { title: a.seoTitle || a.title, eyebrow: `${district.name} · ${district.city}`, chip: scenario.short }, a),
+      path, title: guideTitle(a.seoTitle || a.title, a.updatedAt, a.occasion), description: a.description, ogType: 'article', image: shareImage(ctx, { title: a.seoTitle || a.title, eyebrow: `${district.name} · ${district.city}`, chip: scenario.short }, a),
       published: a.publishedAt, modified: a.updatedAt, sample: a.dataSource === 'sample', jsonLd: articleLd(site, a, { district, scenario, path }),
     }, <ArticlePage article={a} taxonomy={taxonomy} related={relatedFor(a, articles, taxonomy)} />, a.updatedAt);
   }

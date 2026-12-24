@@ -14,6 +14,7 @@ import type { AudienceCity } from './audience.js';
 import type { PlannedDistrict, PlannedTopic } from './plan.js';
 import type { KeywordRow } from './keywords.js';
 import { inFocus } from './focus.js';
+import { OCCASIONS, OCCASIONS_PER_RUN, type UpcomingOccasion } from './occasions.js';
 import { errorMessage, isRecord, type AreaMatch, type Bounds, type Log, type PlacesClient } from './types.js';
 
 /** World regions the scout rotates through, two a day, so coverage spreads instead of clustering. */
@@ -40,6 +41,8 @@ export interface Proposal {
   why: string;
   /** One of the offered searches, when the topic answers it. */
   keyword?: string;
+  /** Slug of an offered occasion, when the guide is for that day. */
+  occasion?: string;
 }
 
 const LIMITS = { short: 80, blurb: 140, title: 90, why: 300 } as const;
@@ -63,6 +66,7 @@ export function parseProposals(value: unknown, scenarios: ReadonlySet<string>): 
       workingTitle: clean(raw.workingTitle, LIMITS.title),
       why: clean(raw.why, LIMITS.why),
       ...(typeof raw.keyword === 'string' && raw.keyword.trim() ? { keyword: clean(raw.keyword, LIMITS.title).toLowerCase() } : {}),
+      ...(typeof raw.occasion === 'string' && raw.occasion.trim() ? { occasion: clean(raw.occasion, LIMITS.short).toLowerCase() } : {}),
     };
     const complete = p.city && p.country && p.neighbourhood && p.blurb && p.workingTitle;
     return complete && /^[A-Z]{2}$/.test(p.countryCode) && scenarios.has(p.scenario) ? [p] : [];
@@ -72,7 +76,13 @@ export function parseProposals(value: unknown, scenarios: ReadonlySet<string>): 
 function coverageLines(taxonomy: Taxonomy, doneKeys: ReadonlySet<string>): string {
   const byCity = new Map<string, string[]>();
   for (const d of taxonomy.districts) {
-    const scenarios = taxonomy.scenarios.filter((s) => doneKeys.has(topicKey({ district: d.slug, scenario: s.slug }))).map((s) => s.slug);
+    const scenarios = taxonomy.scenarios.flatMap((s) => {
+      const pair = { district: d.slug, scenario: s.slug };
+      return [
+        ...(doneKeys.has(topicKey(pair)) ? [s.slug] : []),
+        ...OCCASIONS.filter((o) => doneKeys.has(topicKey({ ...pair, occasion: o.slug }))).map((o) => `${s.slug} for ${o.slug}`),
+      ];
+    });
     const line = `${d.name}${scenarios.length ? ` (done: ${scenarios.join(', ')})` : ''}`;
     const key = `${d.city}, ${d.country}`;
     byCity.set(key, [...(byCity.get(key) ?? []), line]);
@@ -91,6 +101,8 @@ export interface ScoutPromptInput {
   audience?: readonly AudienceCity[];
   /** When set, every topic must be in one of these cities (see pipeline/focus.ts). */
   focus?: readonly string[];
+  /** Dated occasions far enough ahead to publish for. */
+  occasions?: readonly UpcomingOccasion[];
 }
 
 function keywordSection(keywords: readonly KeywordRow[]): string {
@@ -120,7 +132,26 @@ Every topic must be in one of these cities. Go deep, not wide: fill neighbourhoo
 `;
 }
 
-export function scoutPrompt({ taxonomy, doneKeys, today, count, keywords = [], audience = [], focus = [] }: ScoutPromptInput): string {
+function occasionSection(occasions: readonly UpcomingOccasion[]): string {
+  if (!occasions.length) return '';
+  const lines = occasions.map((o) => `- ${o.slug}: ${o.name}, ${o.date}. Situations: ${o.scenarios.join(', ')}. Countries: ${o.countries?.join(', ') ?? 'any where people eat out for it'}`).join('\n');
+  return `
+UPCOMING OCCASIONS:
+${lines}
+Aim 1 or ${OCCASIONS_PER_RUN} topics at one of these, only in a neighbourhood where people really go out for it and only with the situations and countries listed. Search how people in that city eat out for it first. Name the occasion in workingTitle (e.g. "Valentine's Day first dates in Hayes Valley"), set "occasion" to its slug and leave "keyword" empty. A pair already covered year-round is allowed for an occasion. All other topics leave "occasion" empty and do not name a holiday in workingTitle.
+`;
+}
+
+/** Why an occasion topic cannot be used, or null when it is fine. */
+function occasionProblem(p: Proposal, offered: readonly UpcomingOccasion[], countryCode: string, taken: number): string | null {
+  const occasion = offered.find((o) => o.slug === p.occasion);
+  if (!occasion) return `occasion "${p.occasion}" was not offered`;
+  if (!occasion.scenarios.includes(p.scenario)) return `situation does not fit the occasion ${occasion.slug}`;
+  if (occasion.countries && !occasion.countries.includes(countryCode)) return `occasion ${occasion.slug} is not offered in ${countryCode}`;
+  return taken >= OCCASIONS_PER_RUN ? 'enough occasion topics in this run' : null;
+}
+
+export function scoutPrompt({ taxonomy, doneKeys, today, count, keywords = [], audience = [], focus = [], occasions = [] }: ScoutPromptInput): string {
   const scenarios = taxonomy.scenarios.map((s) => `- ${s.slug}: ${s.label}. ${s.blurb}`).join('\n');
   const [r1, r2] = regionsFor(today);
   const month = new Date(`${today}T00:00:00Z`).toLocaleString('en', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -147,7 +178,7 @@ ${scenarios}
 
 ALREADY COVERED (do not repeat a neighbourhood + situation pair):
 ${coverageLines(taxonomy, doneKeys)}
-${focusSection(focus)}${keywordSection(keywords)}${focus.length ? '' : audienceSection(audience, count, keywords.length > 0)}
+${focusSection(focus)}${keywordSection(keywords)}${focus.length ? '' : audienceSection(audience, count, keywords.length > 0)}${occasionSection(occasions)}
 WHAT MAKES A GOOD TOPIC
 - Timely: the season or weather there now (rainy season, winter, heat), events, holidays, festivals or travel peaks in the next 2-6 weeks. Search for them.
 - Searched for: something travellers or locals actually look up (e.g. "cafés to work from in X", "late-night food in X").
@@ -156,7 +187,7 @@ WHAT MAKES A GOOD TOPIC
 - No two topics in the same neighbourhood.
 
 Return JSON only:
-{"topics":[{"city","country","countryCode"(ISO 3166-1 alpha-2),"region"(state/prefecture/province abbreviation or empty),"neighbourhood","blurb"(one concrete sentence about the neighbourhood's food streets, <=120 chars, no clichés),"scenario"(slug),"workingTitle"(e.g. "Rainy day cafés in Mile End"),"why"(the timely reason you found, one sentence),"keyword"(exact search from the list above, or empty)}]}`;
+{"topics":[{"city","country","countryCode"(ISO 3166-1 alpha-2),"region"(state/prefecture/province abbreviation or empty),"neighbourhood","blurb"(one concrete sentence about the neighbourhood's food streets, <=120 chars, no clichés),"scenario"(slug),"workingTitle"(e.g. "Rainy day cafés in Mile End"),"why"(the timely reason you found, one sentence),"keyword"(exact search from the list above, or empty)${occasions.length ? ',"occasion"(slug from UPCOMING OCCASIONS, or empty)' : ''}}]}`;
 }
 
 const AREA_TYPES = new Set([
@@ -229,6 +260,7 @@ export interface ScoutOptions {
   keywords?: readonly KeywordRow[];
   audience?: readonly AudienceCity[];
   focus?: readonly string[];
+  occasions?: readonly UpcomingOccasion[];
   log?: Log;
 }
 
@@ -249,8 +281,8 @@ async function checkArea(places: ScoutOptions['places'], p: Proposal): Promise<C
   return { ok: true, area, bounds };
 }
 
-export async function scout({ llm, places, taxonomy, doneKeys, count, today, keywords = [], audience = [], focus = [], log = () => {} }: ScoutOptions): Promise<ScoutResult> {
-  const answer = await llm.ask(scoutPrompt({ taxonomy, doneKeys, today, count: count + 3, keywords, audience, focus }));
+export async function scout({ llm, places, taxonomy, doneKeys, count, today, keywords = [], audience = [], focus = [], occasions = [], log = () => {} }: ScoutOptions): Promise<ScoutResult> {
+  const answer = await llm.ask(scoutPrompt({ taxonomy, doneKeys, today, count: count + 3, keywords, audience, focus, occasions }));
   const offered = new Set(keywords.map((k) => k.keyword));
   const proposals = parseProposals(extractJson(answer.text), new Set(taxonomy.scenarios.map((s) => s.slug)));
   log(`scout (${answer.model}): ${proposals.length} proposals from ${answer.queries.length} searches (${answer.sources.length} sources): ${answer.queries.slice(0, 8).join(' | ')}`);
@@ -267,7 +299,12 @@ export async function scout({ llm, places, taxonomy, doneKeys, count, today, key
     const known = [...taxonomy.districts, ...districts];
     const placed = placeDistrict(p, known);
     const slug = 'existing' in placed ? placed.existing.slug : placed.slug;
-    const key = topicKey({ district: slug, scenario: p.scenario });
+    const key = topicKey({ district: slug, scenario: p.scenario, occasion: p.occasion });
+    if (p.occasion) {
+      const countryCode = 'existing' in placed ? placed.existing.countryCode : p.countryCode;
+      const problem = occasionProblem(p, occasions, countryCode, topics.filter((t) => t.occasion).length);
+      if (problem) { rejected.push({ proposal: label, reason: problem }); continue; }
+    }
     if (seen.has(key)) { rejected.push({ proposal: label, reason: 'already covered or queued' }); continue; }
     if (!('existing' in placed)) {
       const checked = await checkArea(places, p);
@@ -279,9 +316,11 @@ export async function scout({ llm, places, taxonomy, doneKeys, count, today, key
     }
     seen.add(key);
     // Only searches we offered count; anything else the model wrote is dropped.
-    const keyword = p.keyword && offered.has(p.keyword) ? p.keyword : undefined;
+    // An occasion guide has its own wording and URL, so it never uses up a year-round search.
+    const keyword = !p.occasion && p.keyword && offered.has(p.keyword) ? p.keyword : undefined;
     if (keyword) offered.delete(keyword);
-    topics.push({ district: slug, scenario: p.scenario, workingTitle: p.workingTitle, why: p.why, addedAt: today, ...(keyword ? { keyword } : {}) });
+    const occasionDate = occasions.find((o) => o.slug === p.occasion)?.date;
+    topics.push({ district: slug, scenario: p.scenario, workingTitle: p.workingTitle, why: p.why, addedAt: today, ...(keyword ? { keyword } : {}), ...(occasionDate ? { occasion: p.occasion, occasionDate } : {}) });
   }
   rejected.forEach((r) => log(`scout: rejected ${r.proposal}: ${r.reason}`));
   return { districts, topics, rejected, sources: answer.sources, queries: answer.queries, model: answer.model };

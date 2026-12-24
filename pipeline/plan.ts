@@ -23,6 +23,8 @@ export interface PlannedTopic extends Topic {
 export interface SkippedTopic {
   district: string;
   scenario: string;
+  occasion?: string;
+  occasionDate?: string;
   at: string;
   reason: string;
 }
@@ -45,11 +47,16 @@ const isString = (v: unknown): v is string => typeof v === 'string' && v.length 
 const DISTRICT_FIELDS = ['slug', 'name', 'city', 'country', 'countryCode', 'blurb', 'addedAt'] as const;
 const isPlannedDistrict = (v: unknown): v is PlannedDistrict =>
   isRecord(v) && DISTRICT_FIELDS.every((k) => isString(v[k])) && typeof v.region === 'string' && isBounds(v.bounds);
+/** An occasion always comes with its day. */
+const hasOccasionPair = (v: Record<string, unknown>): boolean =>
+  (v.occasion === undefined ? v.occasionDate === undefined : isString(v.occasion) && isString(v.occasionDate));
 const isPlannedTopic = (v: unknown): v is PlannedTopic =>
   isRecord(v) && isString(v.district) && isString(v.scenario) && isString(v.workingTitle) && isString(v.addedAt)
-  && (v.keyword === undefined || typeof v.keyword === 'string');
+  && (v.keyword === undefined || typeof v.keyword === 'string')
+  && hasOccasionPair(v);
 const isSkipped = (v: unknown): v is SkippedTopic =>
-  isRecord(v) && isString(v.district) && isString(v.scenario) && isString(v.at) && typeof v.reason === 'string';
+  isRecord(v) && isString(v.district) && isString(v.scenario) && isString(v.at) && typeof v.reason === 'string'
+  && hasOccasionPair(v);
 
 const listOf = <T>(v: unknown, guard: (x: unknown) => x is T): T[] => (Array.isArray(v) ? v.filter(guard) : []);
 
@@ -70,6 +77,16 @@ export interface PlanContext {
   taxonomy: Taxonomy;
 }
 
+const toTopic = ({ district, scenario, workingTitle, keyword, occasion, occasionDate }: PlannedTopic): Topic => ({
+  district, scenario, workingTitle, ...(keyword ? { keyword } : {}), ...(occasion ? { occasion, occasionDate } : {}),
+});
+
+/** Drops occasion topics whose day has passed: they are never written late, and never block next year's. */
+export const withoutPast = (plan: PlanState, today: string): PlanState => {
+  const current = (t: { occasionDate?: string }): boolean => !t.occasionDate || t.occasionDate >= today;
+  return { ...plan, queue: plan.queue.filter(current), skipped: plan.skipped.filter(current) };
+};
+
 /** Repo config plus everything the scout added: districts, their bounds, and queued topics after the repo queue. */
 export function withPlan<C extends PlanContext>(context: C, plan: PlanState): C {
   const known = new Set(context.taxonomy.districts.map((d) => d.slug));
@@ -81,7 +98,7 @@ export function withPlan<C extends PlanContext>(context: C, plan: PlanState): C 
     topics: {
       ...context.topics,
       districtBounds: { ...context.topics.districtBounds, ...Object.fromEntries(added.map((d) => [d.slug, d.bounds])) },
-      queue: [...context.topics.queue, ...plan.queue.map(({ district, scenario, workingTitle, keyword }) => ({ district, scenario, workingTitle, ...(keyword ? { keyword } : {}) }))],
+      queue: [...context.topics.queue, ...plan.queue.map(toTopic)],
     },
   };
 }
@@ -94,7 +111,7 @@ export const openTopics = (queue: readonly Topic[], done: ReadonlySet<string>): 
 
 export const markSkipped = (plan: PlanState, topic: Topic, reason: string, at: string): PlanState => ({
   ...plan,
-  skipped: [...plan.skipped, { district: topic.district, scenario: topic.scenario, at, reason }],
+  skipped: [...plan.skipped, { district: topic.district, scenario: topic.scenario, ...(topic.occasion ? { occasion: topic.occasion, occasionDate: topic.occasionDate } : {}), at, reason }],
 });
 
 /** Adds scouted districts and topics, ignoring anything already known. */
